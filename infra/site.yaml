@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Static sites for a domain and its app subdomains (westlund.us, backingup.westlund.us, ...): one private S3
+  Static sites for a domain and its app subdomains (xensoft.com, backingup.xensoft.com, ...): one private S3
   bucket, one CloudFront distribution with a wildcard certificate, and a CloudFront Function that serves
   <name>.<domain> from the bucket folder <name>/ (the apex and www from www/). Deploy in us-east-1 (CloudFront
   certificates must live there). Upload with web/deploy.sh. Guide: web/README.md.
@@ -8,7 +8,7 @@ Description: >-
 Parameters:
   DomainName:
     Type: String
-    Default: westlund.us
+    Default: xensoft.com
     Description: The apex domain. Its Route 53 hosted zone must be in this account.
   HostedZoneId:
     Type: AWS::Route53::HostedZone::Id

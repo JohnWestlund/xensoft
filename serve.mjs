@@ -39,6 +39,6 @@ createServer(async (req, res) => {
     await send(res, 404, join(sites, "shared/404.html"));
   }
 }).listen(port, () => {
-  console.log(`http://localhost:${port}  (westlund.us)`);
-  console.log(`http://backingup.localhost:${port}  (backingup.westlund.us)`);
+  console.log(`http://localhost:${port}  (xensoft.com)`);
+  console.log(`http://backingup.localhost:${port}  (backingup.xensoft.com)`);
 });

@@ -2,25 +2,25 @@
 import assert from "node:assert/strict";
 import { loadRouter, viewerRequest } from "./router.mjs";
 
-const handler = loadRouter("westlund.us");
+const handler = loadRouter("xensoft.com");
 const route = (host, uri) => {
   const result = handler(viewerRequest(host, uri));
   return result.statusCode ? `${result.statusCode} ${result.headers.location.value}` : result.uri;
 };
 
 const cases = [
-  ["westlund.us", "/", "/www/index.html"],
-  ["westlund.us", "/app-ads.txt", "/www/app-ads.txt"],
-  ["WESTLUND.US", "/img/favicon.png", "/www/img/favicon.png"],
-  ["www.westlund.us", "/apps/", "301 https://westlund.us/apps/"],
-  ["backingup.westlund.us", "/", "/backingup/index.html"],
-  ["backingup.westlund.us", "/privacy/", "/backingup/privacy/index.html"],
-  ["backingup.westlund.us", "/privacy", "301 https://backingup.westlund.us/privacy/"],
-  ["backingup.westlund.us", "/app-ads.txt", "/backingup/app-ads.txt"],
-  ["backingup.westlund.us", "/img/shots/menu.webp", "/backingup/img/shots/menu.webp"],
-  ["backingup.westlund.us", "/shared/site.css", "/shared/site.css"],
-  ["a.b.westlund.us", "/", "/www/index.html"],
-  ["evilwestlund.us", "/", "/www/index.html"],
+  ["xensoft.com", "/", "/www/index.html"],
+  ["xensoft.com", "/app-ads.txt", "/www/app-ads.txt"],
+  ["XENSOFT.COM", "/img/favicon.png", "/www/img/favicon.png"],
+  ["www.xensoft.com", "/apps/", "301 https://xensoft.com/apps/"],
+  ["backingup.xensoft.com", "/", "/backingup/index.html"],
+  ["backingup.xensoft.com", "/privacy/", "/backingup/privacy/index.html"],
+  ["backingup.xensoft.com", "/privacy", "301 https://backingup.xensoft.com/privacy/"],
+  ["backingup.xensoft.com", "/app-ads.txt", "/backingup/app-ads.txt"],
+  ["backingup.xensoft.com", "/img/shots/menu.webp", "/backingup/img/shots/menu.webp"],
+  ["backingup.xensoft.com", "/shared/site.css", "/shared/site.css"],
+  ["a.b.xensoft.com", "/", "/www/index.html"],
+  ["evilxensoft.com", "/", "/www/index.html"],
   ["", "/", "/www/index.html"],
 ];
 

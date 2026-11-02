@@ -2,10 +2,10 @@
 # Uploads web/sites to the site bucket and clears CloudFront's cache (web/README.md).
 #   web/deploy.sh             upload and invalidate
 #   web/deploy.sh --dry-run   list what would change, touch nothing
-# STACK (default westlund-sites) and AWS_PROFILE pick the stack and credentials.
+# STACK (default xensoft-sites) and AWS_PROFILE pick the stack and credentials.
 set -euo pipefail
 
-stack="${STACK:-westlund-sites}"
+stack="${STACK:-xensoft-sites}"
 region=us-east-1
 sites="$(cd "$(dirname "$0")" && pwd)/sites"
 dry=()

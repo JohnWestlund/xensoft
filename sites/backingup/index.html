@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Backing Up · A trailer-backing game for iPhone</title>
+  <meta name="description" content="Hook up a boat, a camper or a hay wagon and reverse it into spots with no room for error. 44 levels, 7 places, 3 vehicles. Free on iPhone.">
+  <link rel="canonical" href="https://backingup.westlund.us/">
+  <meta name="theme-color" content="#2a86a8">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <!-- After the App Store listing exists, uncomment and fill in the numeric app ID (Smart App Banner in Safari):
+  <meta name="apple-itunes-app" content="app-id=0000000000"> -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Backing Up">
+  <meta property="og:title" content="Backing Up · A trailer-backing game for iPhone">
+  <meta property="og:description" content="Back trailers into tight spots. Boats, campers, hay wagons and more.">
+  <meta property="og:url" content="https://backingup.westlund.us/">
+  <meta property="og:image" content="https://backingup.westlund.us/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/site.css">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Backing Up",
+   "operatingSystem": "iOS 26 or later", "applicationCategory": "GameApplication",
+   "author": {"@type": "Person", "name": "John Westlund", "url": "https://westlund.us/"},
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+   "image": "https://backingup.westlund.us/img/icon-512.png", "url": "https://backingup.westlund.us/"}
+  </script>
+  <style>
+    /* Hero: the boat-ramp water from the app icon, lane dashes and a parking bay around the phone. */
+    .hero { background: var(--water); color: var(--paper); position: relative; overflow: hidden; border-bottom: var(--edge); }
+    .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(90deg, var(--water-light) 0 26px, transparent 26px 48px) 0 82% / 100% 3px no-repeat; opacity: 0.8; }
+    .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 84px); padding-bottom: clamp(48px, 8vw, 96px); }
+    .hero .icon { width: 96px; height: 96px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: var(--lift); margin-bottom: 22px; }
+    .hero .eyebrow { color: #d6eef6; }
+    .hero h1 { margin-bottom: 0.25em; }
+    .hero .lede { color: #eef8fb; }
+    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding: 0; list-style: none; }
+    .stats li { background: rgba(11, 22, 36, 0.28); border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 0.95rem; }
+    .stats b { font: 1.35rem/1 var(--display); margin-right: 4px; color: var(--yellow); }
+    .bay { position: relative; justify-self: center; width: min(300px, 78vw); padding: 26px; }
+    .bay::before, .bay::after { content: ""; position: absolute; inset: 0; border: 7px solid var(--paper); border-radius: 26px; opacity: 0.95;
+      -webkit-mask: conic-gradient(from 0deg at 64px 64px, #0000 75%, #000 0) 0 0 / calc(100% - 64px) calc(100% - 64px);
+              mask: conic-gradient(from 0deg at 64px 64px, #0000 75%, #000 0) 0 0 / calc(100% - 64px) calc(100% - 64px); }
+    .bay::after { inset: 6px -6px -6px 6px; border-color: var(--ink); opacity: 0.35; z-index: -1; }
+    .bay .phone { transform: rotate(3deg); }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 36px; }
+    .features .card { border-top-width: 10px; }
+    .features .card:nth-child(6n+1) { border-top-color: var(--red); }
+    .features .card:nth-child(6n+2) { border-top-color: var(--water); }
+    .features .card:nth-child(6n+3) { border-top-color: var(--lawn); }
+    .features .card:nth-child(6n+4) { border-top-color: var(--yellow); }
+    .features .card:nth-child(6n+5) { border-top-color: var(--go); }
+    .features .card:nth-child(6n+6) { border-top-color: var(--blue); }
+    .features p { color: var(--ink-soft); margin: 0; }
+
+    .gallery-band { background: var(--paper); border-top: var(--edge); border-bottom: var(--edge); }
+    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(200px, 22vw, 240px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+      padding: 10px var(--gutter) 30px; margin: 30px calc(var(--gutter) * -1) 0; scrollbar-width: thin; }
+    .gallery figure { margin: 0; scroll-snap-align: start; }
+    .gallery figcaption { margin-top: 16px; font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
+    .scroll-hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+    .places { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 18px 0 0; list-style: none; }
+    .places li { background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.92rem; }
+    .places span { color: var(--muted); font-weight: 600; }
+
+    .fair { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; align-items: start; }
+    .fair ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+    .fair li { background: var(--paper); border: var(--edge); border-radius: 14px; padding: 14px 16px 14px 54px; position: relative; box-shadow: 0 3px 0 var(--ink); }
+    .fair li::before { content: "✓"; position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--go); color: var(--paper);
+      display: grid; place-items: center; font-weight: 900; border: 2px solid var(--ink); font-size: 0.85rem; }
+
+    @media (max-width: 860px) {
+      .hero .wrap, .fair { grid-template-columns: 1fr; }
+      .bay { margin-top: 8px; width: min(250px, 70vw); padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Backing Up</a>
+      <nav class="nav" aria-label="Site">
+        <a href="#gallery">Screens</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <img class="icon" src="/img/icon-256.png" alt="Backing Up app icon" width="96" height="96">
+          <p class="eyebrow">A trailer-backing game for iPhone</p>
+          <h1 class="outlined">Backing Up</h1>
+          <p class="lede">Hook up a boat, a camper or a hay wagon and reverse it into spots that leave no room for error. Steer with a real wheel, check your mirrors, and park it perfect.</p>
+          <div class="cta">
+            <!-- Swap for Apple's official "Download on the App Store" badge and the listing URL once the app is live. -->
+            <span class="btn stacked" aria-disabled="true">Coming soon<small>to the App Store</small></span>
+            <a class="btn secondary" href="#gallery">See how it plays</a>
+          </div>
+          <ul class="stats" aria-label="At a glance">
+            <li><b>44</b> levels</li>
+            <li><b>7</b> places</li>
+            <li><b>3</b> vehicles</li>
+            <li><b>6</b> trailers</li>
+          </ul>
+        </div>
+        <div class="bay">
+          <div class="phone"><img src="/img/shots/hud-water.webp" alt="A pickup backing a boat trailer down the ramp at Loon Lake" width="600" height="1068"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">Why it's fun</p>
+        <h2>Backwards is the whole point</h2>
+        <p class="lede">Anyone can drive forwards. Backing Up is about the other direction: short levels, honest physics, and a perfect park that feels earned.</p>
+        <div class="features">
+          <article class="card">
+            <h3>Trailers that act like trailers</h3>
+            <p>Every hitch pivots for real. Turn the wheel left and the trailer swings right. Overdo it and you jackknife. Pull forward, straighten out and try again.</p>
+          </article>
+          <article class="card">
+            <h3>Seven places to park</h3>
+            <p>Suburban driveways, a lake boat ramp, a pine-shaded campground, a loading dock, a farm and a warehouse. Each place has its own tight spots.</p>
+          </article>
+          <article class="card">
+            <h3>Pickup, tractor, forklift</h3>
+            <p>Tow a boat or a fifth-wheel camper with the pickup, hay wagons with the tractor, and tugger carts with a forklift that steers from the back.</p>
+          </article>
+          <article class="card">
+            <h3>Mirror School</h3>
+            <p>Climb into the cab and do it like the pros: 3D side mirrors, a backup camera and a walk-around before you start. Finish Mirror School to open in-cab versions of the levels you've beaten.</p>
+          </article>
+          <article class="card">
+            <h3>Help when you want it</h3>
+            <p>Get out and look at the lot, let Coach Me guide the wheel, or watch a ghost replay show you the line. Then try the practice lot with any trailer.</p>
+          </article>
+          <article class="card">
+            <h3>Make it yours</h3>
+            <p>Pick paint, liveries and cargo in the Garage. Haul a boat, a camper or something sillier, on a 2D or 3D turntable.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section gallery-band" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <p class="eyebrow">Screens</p>
+        <h2 id="gallery-title">See how it plays</h2>
+        <p class="scroll-hint">Swipe or scroll sideways for more.</p>
+        <div class="gallery" tabindex="0" aria-label="Screenshots">
+          <figure><div class="phone"><img src="/img/shots/menu.webp" alt="Main menu over a driveway with a boat trailer" width="600" height="1068" loading="lazy"></div><figcaption>Pick up where you left off</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/hud.webp" alt="A pickup backing a travel trailer between pine trees" width="600" height="1068" loading="lazy"></div><figcaption>Thread a camper between the pines</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/hud-driver.webp" alt="The 3D in-cab view with side mirrors and a map" width="600" height="1068" loading="lazy"></div><figcaption>Back up by mirror in the 3D cab</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/hud-tractor.webp" alt="A tractor backing a hay wagon toward a barn" width="600" height="1068" loading="lazy"></div><figcaption>Tuck the hay wagon in by the barn</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/hud-forklift.webp" alt="A forklift towing a tugger cart between warehouse racks" width="600" height="1068" loading="lazy"></div><figcaption>Forklifts steer from the back</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/look.webp" alt="Get out and look: an overview of the lot with the distance to the target" width="600" height="1068" loading="lazy"></div><figcaption>Get out and look before you commit</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/results-3.webp" alt="Results card with three stars and Perfect Park" width="600" height="1068" loading="lazy"></div><figcaption>Three stars: park it perfect</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/level-select.webp" alt="Level select for Loon Lake Launch with star scores" width="600" height="1068" loading="lazy"></div><figcaption>Earn stars to open new places</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/garage.webp" alt="The Garage with paint swatches for the pickup" width="600" height="1068" loading="lazy"></div><figcaption>Paint your rig in the Garage</figcaption></figure>
+        </div>
+        <ul class="places" aria-label="Places">
+          <li>Maple Street <span>8</span></li>
+          <li>Loon Lake Launch <span>6</span></li>
+          <li>Pinecone Campground <span>9</span></li>
+          <li>Dockside Supply <span>6</span></li>
+          <li>Mirror School <span>3</span></li>
+          <li>Hollow Creek Farm <span>6</span></li>
+          <li>Northgate Warehouse <span>6</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap fair">
+        <div>
+          <p class="eyebrow">Free to play</p>
+          <h2>Fair about ads</h2>
+          <p class="lede">Backing Up is free and every level can be played without paying. Ads keep it that way, and they stay out of your way.</p>
+          <p><a href="/privacy/">How ads and privacy work</a></p>
+        </div>
+        <ul>
+          <li>Ads show only between levels, after you finish one. Never while you're driving.</li>
+          <li>Hints are your choice. Watch a short video for Show Me, Skip Level or an extra look, or don't.</li>
+          <li>One purchase removes the between-level ads and the menu banner for good, on every device in your family.</li>
+          <li>No coins, no loot boxes, no energy timers. No account and no sign-in.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <nav aria-label="Footer">
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy policy</a>
+        <a href="https://westlund.us/">More apps</a>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+</body>
+</html>

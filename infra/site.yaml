@@ -1,0 +1,210 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Static sites for a domain and its app subdomains (westlund.us, backingup.westlund.us, ...): one private S3
+  bucket, one CloudFront distribution with a wildcard certificate, and a CloudFront Function that serves
+  <name>.<domain> from the bucket folder <name>/ (the apex and www from www/). Deploy in us-east-1 (CloudFront
+  certificates must live there). Upload with web/deploy.sh. Guide: web/README.md.
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: westlund.us
+    Description: The apex domain. Its Route 53 hosted zone must be in this account.
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Description: The Route 53 hosted zone ID for DomainName (aws route53 list-hosted-zones-by-name).
+
+Resources:
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      # Versioning lets you recover a file a deploy overwrote or deleted; old versions expire after 30 days.
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  # The apex and *.domain on one certificate. Both names validate with the same CNAME, which CloudFormation
+  # writes into the hosted zone itself.
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref DomainName
+      SubjectAlternativeNames:
+        - !Sub "*.${DomainName}"
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZoneId
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Viewer-request router. Keep it in step with web/serve.mjs (local preview); web/infra/test-router.mjs runs
+  # this code against sample requests. No "${" in the JavaScript: !Sub would read it as a variable.
+  RouterFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-router"
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Serve <name>.domain from <name>/, the apex and www from www/
+        Runtime: cloudfront-js-2.0
+      FunctionCode: !Sub |
+        // BEGIN router
+        var APEX = '${DomainName}';
+
+        function redirect(location) {
+          return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: location } } };
+        }
+
+        function handler(event) {
+          var request = event.request;
+          var host = (request.headers.host ? request.headers.host.value : '').toLowerCase();
+          var uri = request.uri;
+
+          // One canonical host: www.domain -> domain.
+          if (host === 'www.' + APEX) {
+            return redirect('https://' + APEX + uri);
+          }
+
+          // Folder for this host: the first label of <name>.domain, else www (the apex).
+          var site = 'www';
+          if (host.length > APEX.length + 1 && host.slice(-(APEX.length + 1)) === '.' + APEX) {
+            var label = host.slice(0, host.length - APEX.length - 1);
+            if (/^[a-z0-9-]+$/.test(label)) {
+              site = label;
+            }
+          }
+
+          // Styles and fonts every site shares.
+          if (uri.indexOf('/shared/') === 0) {
+            return request;
+          }
+
+          // Directory URLs: /privacy -> /privacy/ (redirect), /privacy/ -> /privacy/index.html.
+          if (uri.slice(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
+            if (uri.charAt(uri.length - 1) !== '/') {
+              return redirect('https://' + host + uri + '/');
+            }
+            uri += 'index.html';
+          }
+
+          request.uri = '/' + site + uri;
+          return request;
+        }
+        // END router
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub "${DomainName} and *.${DomainName}"
+        Enabled: true
+        Aliases:
+          - !Ref DomainName
+          - !Sub "*.${DomainName}"
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificate
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        # North America and Europe edges only: the cheapest class; other regions still work, a little slower.
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: site-bucket
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: site-bucket
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          # Managed policies: CachingOptimized and SecurityHeadersPolicy (HSTS, nosniff, frame and referrer).
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt RouterFunction.FunctionMetadata.FunctionARN
+        # The bucket answers 403 for a missing key (CloudFront may not list it): both become the shared 404 page.
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /shared/404.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 404
+            ResponsePagePath: /shared/404.html
+            ErrorCachingMinTTL: 60
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CloudFrontReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  # The apex and every subdomain point at the distribution. Explicit records (MX, TXT, other hosts) still win
+  # over the wildcard, so mail is unaffected. The apex must have no A or AAAA record before the first deploy.
+  DnsRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !Ref DomainName
+          Type: A
+          AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+        - Name: !Ref DomainName
+          Type: AAAA
+          AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+        - Name: !Sub "*.${DomainName}"
+          Type: A
+          AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+        - Name: !Sub "*.${DomainName}"
+          Type: AAAA
+          AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+
+Outputs:
+  BucketName:
+    Value: !Ref SiteBucket
+  DistributionId:
+    Value: !Ref Distribution
+  DistributionDomain:
+    Value: !GetAtt Distribution.DomainName

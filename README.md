@@ -28,8 +28,8 @@ the same router code as CloudFront. `node web/infra/test-router.mjs` checks the 
 
 ## Site kit (sharing with other sessions)
 
-`node web/bundle.mjs` builds `build/web-kit/`, published as a private claude.ai Artifact (the link is below once
-published): a kit page that opens every page (with links rewritten to work inside the kit), shows every asset
+`node web/bundle.mjs` builds `build/web-kit/`, published as a private claude.ai Artifact at
+https://claude.ai/artifact/XpjDAA4yGwg5YNtUVn5w1R: a kit page that opens every page (with links rewritten to work inside the kit), shows every asset
 with its size, lists the color tokens, and carries `src/`, an exact copy of this folder. Another session reads
 the kit with the Artifact tool, fetches `src/` in one read and has the whole project; the kit page has a brief to
 paste. To refresh the kit after a change, rebuild with `--url <kit link>` and republish `build/web-kit/index.html`

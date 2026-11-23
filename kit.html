@@ -1,0 +1,157 @@
+<title>Xensoft Site Kit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- The kit page template: web/bundle.mjs fills the {{…}} slots and writes it as the Artifact's page. -->
+<style>
+  /* Layout: a work table for the site, in the sites' own toy palette (light only, like the sites themselves).
+     Pages first, then how to edit, then every asset and color. */
+  @font-face { font-family: "Lilita One"; src: url("preview/shared/fonts/LilitaOne-Regular.ttf") format("truetype"); font-display: swap; }
+  :root {
+    color-scheme: light;
+    --ink: #1e2a38; --ink-soft: #3a4a5c; --muted: #5b6878;
+    --paper: #fff8ec; --sand: #f4ead7; --sand-deep: #e9dcc2;
+    --water: #2a86a8; --water-deep: #1f6f8c; --yellow: #ffc83d;
+    --display: "Lilita One", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  body { background: var(--sand); color: var(--ink); font: 16px/1.55 var(--body); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.1; margin: 0; text-wrap: balance; }
+  a { color: var(--water-deep); }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }
+  .mono { font-family: var(--mono); font-size: 0.8rem; }
+  .muted { color: var(--muted); }
+
+  header { background: var(--water); color: var(--paper); border-bottom: 2.5px solid var(--ink); }
+  header .wrap { padding-block: 36px 32px; display: grid; gap: 10px; }
+  header h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); text-shadow: 3px 4px 0 var(--ink); }
+  header p { margin: 0; max-width: 62ch; color: #e8f5f9; }
+  header .meta { font-family: var(--mono); font-size: 0.8rem; color: #cfe8f0; }
+
+  main .wrap { padding-block: 32px 64px; display: grid; gap: 48px; }
+  section > h2 { font-size: 1.9rem; margin-bottom: 6px; }
+  section > p { margin: 0 0 18px; color: var(--ink-soft); max-width: 70ch; }
+
+  .pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 18px; }
+  .page { background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); overflow: hidden; display: grid; gap: 4px; padding-bottom: 14px; min-width: 0; }
+  .page a { text-decoration: none; color: var(--ink); display: grid; gap: 10px; }
+  .page a:hover .page-title { text-decoration: underline; }
+  .thumb { display: block; aspect-ratio: 1200 / 630; background: var(--water); border-bottom: 2.5px solid var(--ink); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb.plain { display: grid; place-items: center; background: var(--sand-deep); font-family: var(--mono); font-size: 0.95rem; color: var(--ink-soft); }
+  .page-title { font-weight: 700; padding: 0 14px; }
+  .page-meta { padding: 0 14px; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+  .routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+  .route { background: var(--paper); border: 2px solid var(--ink-soft); border-radius: 14px; padding: 18px; min-width: 0; }
+  .route h3 { font-size: 1.25rem; margin-bottom: 8px; }
+  .route ol, .route ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+  .route code, .brief code { font-family: var(--mono); font-size: 0.82rem; background: var(--sand); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+  .brief { margin-top: 18px; background: var(--ink); color: var(--paper); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+  .brief-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .brief h3 { font-size: 1.2rem; }
+  .brief p { margin: 0; font-family: var(--mono); font-size: 0.85rem; line-height: 1.6; overflow-wrap: anywhere; user-select: all; }
+  .btn { font: 1rem/1 var(--display); color: var(--ink); background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 #0b1624; padding: 10px 14px 9px; cursor: pointer; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b1624; }
+
+  .asset-group + .asset-group { margin-top: 28px; }
+  .asset-group h3 { font-size: 1.3rem; margin-bottom: 12px; }
+  .asset-group h3 span { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); margin-left: 6px; }
+  .assets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 14px; }
+  .asset { background: var(--paper); border: 2px solid var(--sand-deep); border-radius: 12px; padding: 10px; display: grid; gap: 3px; align-content: start; min-width: 0; }
+  .asset-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 8px; margin-bottom: 6px; text-decoration: none;
+    background: repeating-conic-gradient(var(--sand) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .ext { font: 1.4rem/1 var(--display); color: var(--ink-soft); text-transform: uppercase; }
+  .asset-name { font-weight: 700; font-size: 0.9rem; overflow-wrap: anywhere; }
+  .asset-meta { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+  .tokens { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+  .tokens li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; background: var(--paper); border-radius: 10px; padding: 8px 10px; }
+  .swatch { width: 34px; height: 34px; border-radius: 8px; border: 2px solid var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <h1>Xensoft Site Kit</h1>
+    <p>The xensoft.com sites: the Xensoft main page and the Backing Up game site with its privacy policy and support page. Browse the pages, see every asset, and take the sources to change them.</p>
+    <span class="meta">{{META}}</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section aria-labelledby="pages-title">
+      <h2 id="pages-title">Pages</h2>
+      <p>Each opens the page as it will look live, with its links working inside the kit. Use the browser's back button to return here.</p>
+      <ul class="pages">{{PAGES}}
+      </ul>
+    </section>
+
+    <section aria-labelledby="edit-title">
+      <h2 id="edit-title">How to change it</h2>
+      <p>The source of truth is the <code class="mono">web/</code> folder in the Backing Up repository. The kit is generated from it; <code class="mono">src/</code> in this kit is an exact copy.</p>
+      <div class="routes">
+        <div class="route">
+          <h3>In the Backing Up repo</h3>
+          <ol>
+            <li>Edit pages and assets under <code>web/sites/</code>.</li>
+            <li>Preview: <code>node web/serve.mjs</code>, then <code>localhost:8080</code> and <code>backingup.localhost:8080</code>.</li>
+            <li>Rebuild the kit: <code>node web/bundle.mjs --url {{KIT_URL}}</code>.</li>
+            <li>Republish <code>build/web-kit/index.html</code> to this kit's link with root <code>build/web-kit</code> and the list in <code>files.json</code>.</li>
+          </ol>
+        </div>
+        <div class="route">
+          <h3>From another session</h3>
+          <ol>
+            <li>Read this kit with the Artifact tool and list its files.</li>
+            <li>Fetch every <code>src/</code> path in one read: that folder is the whole project, runnable with Node.</li>
+            <li>Edit, preview with <code>node serve.mjs</code>, rebuild with <code>node bundle.mjs</code>, and republish here.</li>
+            <li>Changes made outside the repo need copying back into <code>web/</code> to reach the live site.</li>
+          </ol>
+        </div>
+        <div class="route">
+          <h3>Adding another app</h3>
+          <ul>
+            <li>Copy <code>sites/backingup/</code> to <code>sites/&lt;name&gt;/</code> and replace its pages and images.</li>
+            <li>Add a card to <code>sites/www/index.html</code>.</li>
+            <li>Deploy with <code>web/deploy.sh</code>: <code>&lt;name&gt;.xensoft.com</code> works with no AWS change (<code>web/README.md</code>).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="brief">
+        <div class="brief-head">
+          <h3>Brief for another session</h3>
+          <button class="btn" type="button" id="copy-brief">Copy brief</button>
+        </div>
+        <p id="brief-text">{{BRIEF}}</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="assets-title">
+      <h2 id="assets-title">Assets</h2>
+      <p>Images, fonts and text files, by the host that serves them. Pages and stylesheets are listed above and in <code class="mono">src/sites/</code>.</p>
+      {{ASSETS}}
+    </section>
+
+    <section aria-labelledby="colors-title">
+      <h2 id="colors-title">Colors</h2>
+      <p>The tokens in <code class="mono">sites/shared/site.css</code>, taken from Backing Up's art palette. Lilita One (SIL Open Font License) sets the headings; the system font sets the text.</p>
+      <ul class="tokens">{{TOKENS}}
+      </ul>
+    </section>
+  </div>
+</main>
+
+<script>
+  document.getElementById("copy-brief").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const text = document.getElementById("brief-text");
+    const done = (label) => { button.textContent = label; setTimeout(() => { button.textContent = "Copy brief"; }, 1800); };
+    const select = () => { const range = document.createRange(); range.selectNodeContents(text); const s = getSelection(); s.removeAllRanges(); s.addRange(range); done("Selected: press Copy"); };
+    try {
+      navigator.clipboard.writeText(text.textContent).then(() => done("Copied"), select);
+    } catch { select(); }
+  });
+</script>

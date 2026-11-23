@@ -26,6 +26,15 @@ node web/serve.mjs
 Open http://localhost:8080 (the main page) and http://backingup.localhost:8080 (Backing Up). The preview runs
 the same router code as CloudFront. `node web/infra/test-router.mjs` checks the router.
 
+## Site kit (sharing with other sessions)
+
+`node web/bundle.mjs` builds `build/web-kit/`, published as a private claude.ai Artifact (the link is below once
+published): a kit page that opens every page (with links rewritten to work inside the kit), shows every asset
+with its size, lists the color tokens, and carries `src/`, an exact copy of this folder. Another session reads
+the kit with the Artifact tool, fetches `src/` in one read and has the whole project; the kit page has a brief to
+paste. To refresh the kit after a change, rebuild with `--url <kit link>` and republish `build/web-kit/index.html`
+to the same link with root `build/web-kit` and the files in `build/web-kit/files.json`.
+
 ## One-time AWS setup (about 20 minutes)
 
 The domain's DNS is already a Route 53 hosted zone (registrar Gandi, Route 53 name servers). As of 2026-11-01 it
@@ -88,24 +97,17 @@ the folder (deleting removed files) and invalidates the cache. Pages refresh wit
 | App Store Connect → version → Support URL | `https://backingup.xensoft.com/support/` |
 | App Store Connect → version → Marketing URL (AdMob reads `app-ads.txt` from this host) | `https://backingup.xensoft.com/` |
 | AdMob → Privacy & messaging → GDPR and US states messages → privacy policy | `https://backingup.xensoft.com/privacy/` |
-| The app's Options → Privacy Policy / Support (`OptionsView.swift` `PanelLink`, STUBS.md `support-urls`) | the same two URLs and `support@xensoft.com` |
+| The app's Options → Privacy Policy / Support (`OptionsView.swift` `PanelLink`, STUBS.md `support-urls`) | the privacy URL and `support@westlund.us` |
 
 ## Support email
 
-`support@xensoft.com` appears on every page, but `xensoft.com` has no mail service yet. With Google Workspace
-(already set up for `westlund.us`), adding the domain is free:
+Every page, and the app's Options → Support and Report an Ad, use `support@westlund.us`. `westlund.us` already
+receives mail through Google Workspace, so the only step is to make sure the address reaches you: give your
+mailbox the alias `support@westlund.us` (Admin console → Directory → Users → you → Add alternate emails), then
+send it a test message. To use another address, replace it in `web/sites/` and `OptionsView.swift`
+(`PanelLink.supportAddress`).
 
-1. Admin console → Account → Domains → Manage domains → **Add a domain** → `xensoft.com` as a **User alias
-   domain**. Every `westlund.us` address then also receives mail at the same name `@xensoft.com`.
-2. Verify the domain with the TXT value Google shows. In Route 53, add it as a second line in the existing
-   `xensoft.com` TXT record (Route 53 keeps all TXT values for a name in one record), next to the Brave line.
-3. Add an MX record for `xensoft.com`: `1 smtp.google.com` (the value the Admin console shows), and add
-   `"v=spf1 include:_spf.google.com ~all"` as another line of that TXT record.
-4. Give your mailbox the alias `support@westlund.us` (Directory → Users → you → Add alternate emails). Through
-   the alias domain it also receives `support@xensoft.com`.
-
-Send a test message to `support@xensoft.com` before the app ships. To use another address instead, replace it
-in `web/sites/` and `OptionsView.swift`.
+`xensoft.com` itself still has no mail (no MX records); nothing depends on it.
 
 ## Cost
 

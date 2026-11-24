@@ -202,27 +202,28 @@ send it a test message. To use another address, replace it in `sites/` and Backi
 
 ## Cost
 
-The cheapest setup is this stack (S3 + CloudFront + ACM + Route 53, all managed and auto-scaling) with the
-distribution on CloudFront's **flat-rate Free plan**: **$0 a month, and never an overage charge**. Checked against
-https://aws.amazon.com/cloudfront/pricing/ on 2026-11-23.
+The stack runs on CloudFront's **pay-as-you-go** pricing: **about $0.50 a month**, which is the Route 53 hosted
+zone. CloudFront's always-free tier covers the traffic: 1 TB of transfer, 10M HTTPS requests and 2M CloudFront
+Function runs every month. At about 15 requests and 0.5 MB per page view, that's over 600,000 page views a
+month before anything is billed. Past it: $0.085/GB and $0.01 per 10,000 HTTPS requests.
 
-| | Free flat-rate plan (recommended) | Pay-as-you-go (the stack's default) |
-|---|---|---|
-| Monthly price | $0 | About $0.50 (the Route 53 zone; CloudFront's always-free tier covers the rest) |
-| Included | 1M requests, 100 GB transfer, the Route 53 zone, WAF (5 rules), DDoS protection, 5 GB of S3 credits | 1 TB transfer, 10M requests, 2M function runs |
-| A traffic spike | Never billed. The first spike up to 3× the allowance is untouched; sustained overuse (judged over 2–3 months) gets slower delivery, and email warnings come at 50/80/100% | Billed: $0.085/GB after 1 TB, $0.01 per 10,000 HTTPS requests after 10M |
-| Outgrowing it | Pro plan, $15/month: 10M requests, 50 TB | Keeps billing per use |
+**The flat-rate Free plan doesn't fit this stack** (checked 2026-11-23). Flat-rate plans refuse a distribution that
+uses a CloudFront Function, and the router function is what lets one distribution serve every `<app>.xensoft.com`
+site. A plan also covers only one apex domain and needs an AWS WAF web ACL. Moving to it would mean one
+distribution per site and no router; not worth it at $0.50 a month.
 
-At about 15 requests and 0.5 MB per page view, the Free plan's 1M requests are roughly 65,000 page views a
-month, far more than app support sites usually see. The stack already meets the plan's rules (origin access
-control, a managed cache policy, no legacy cache settings, no logging).
+**No WAF.** A web firewall costs about $5 a month plus $1 per rule, and the sites are static files with no forms,
+sign-ins or server code to protect. CloudFront includes AWS Shield Standard (DDoS protection) at no charge. Add a
+WAF if the sites ever gain a form or an API.
 
-**Switching to the Free plan** (after "One-time AWS setup"): CloudFront console → the distribution → choose the
-Free plan, and associate the `xensoft.com` hosted zone so its $0.50 is covered too. An AWS account still on the
-AWS Free Tier *account plan* (new accounts' 6-month credit plan) can't use flat-rate plans until it upgrades to a
-paid account; nothing changes in the cost of the rest. Without the plan the stack still costs about $0.50 a month.
+**Budget alert.** The account has a $1/month cost budget (`monthly-1-usd`) that emails `support@westlund.us` at 80%
+of actual spend and when the forecast passes 100%, so a surprise (a traffic flood, a forgotten resource) shows up
+early. Billing → Budgets in the console.
 
-Either way, add a $1/month budget alert (step 7) so a surprise shows up early.
+**Deploying without root.** The IAM user `xensoft-deploy` has only the permissions in `infra/deploy-policy.json`
+(read the stack's outputs, sync the site bucket, invalidate the distribution). Give it an access key in the IAM
+console, save it with `aws configure --profile xensoft-deploy`, and deploy with
+`AWS_PROFILE=xensoft-deploy ./deploy.sh`.
 
 ## Removing it
 

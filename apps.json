@@ -1,6 +1,6 @@
 [
   { "site": "deckhand", "name": "Deckhand", "released": true },
   { "site": "backingup", "name": "Backing Up", "released": true, "soon": true },
-  { "site": "moonbubble", "name": "Moonbubble", "released": true },
-  { "site": "crterminal", "name": "CRTerminal", "released": true, "soon": true }
+  { "site": "moonbubble", "name": "Moonbubble", "released": true, "collectsNoData": true },
+  { "site": "crterminal", "name": "CRTerminal", "released": true, "soon": true, "collectsNoData": true }
 ]

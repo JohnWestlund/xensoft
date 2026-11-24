@@ -59,6 +59,10 @@ the capture's ratio; update `width`/`height`, `alt` and the `<figcaption>`.
   with Apple's App Store badge linking to the listing. Uncomment the Smart App Banner meta tag with the numeric
   app ID if the page has one.
 
+**Collecting data, or stopping:** if an app starts sending any data (analytics, crash reporting, an ads SDK), remove
+`"collectsNoData"` from its `apps.json` entry and run `node stamp.mjs` before deploying, together with the privacy
+policy change; add it only when the app collects nothing.
+
 **Main page** (`sites/www/index.html`): app cards keep their structure (art, icon, `h2`, one-sentence pitch,
 chips, Visit site / Support / Privacy) and their own `--accent`. One card per app, in `apps.json` order.
 

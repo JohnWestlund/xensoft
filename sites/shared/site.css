@@ -330,3 +330,28 @@ details.faq > div { padding: 12px 18px 4px 40px; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 200, 61, 0.35);
 }
 body[data-soon] .hero .phone::after { top: 24px; right: -70px; width: 240px; font-size: 0.8rem; }
+
+/* "Collects no data" badge: a big green status panel, stamped by stamp.mjs from apps.json "collectsNoData": true.
+   On an app's home page it sits in the hero between the intro and the buttons; on the main page it's the top line
+   of the app's card. It links to the app's privacy policy, which must say the same thing. */
+.no-data {
+  --ok: var(--green);
+  display: inline-flex; align-items: center; gap: 14px; max-width: 100%;
+  margin: 4px 0 22px; padding: 12px 18px 12px 14px;
+  border: 2px solid var(--ok); border-radius: 8px; text-decoration: none; color: var(--fg);
+  background: color-mix(in srgb, var(--ok) 12%, #0a0e14);
+  box-shadow: 4px 4px 0 var(--black), 0 0 26px color-mix(in srgb, var(--ok) 30%, transparent);
+}
+.no-data:hover { color: var(--fg); background: color-mix(in srgb, var(--ok) 20%, #0a0e14); }
+.no-data-ok { flex: none; font: 800 1rem/1 var(--mono); color: var(--ok); text-shadow: 0 0 10px color-mix(in srgb, var(--ok) 60%, transparent); }
+.no-data-text { display: grid; gap: 3px; }
+.no-data-text strong { font: 800 clamp(1.15rem, 2.6vw, 1.45rem)/1.1 var(--mono); color: var(--ok); letter-spacing: 0.01em; }
+.no-data-text small { font-size: 0.86rem; color: var(--fg-soft); }
+/* On a card: full width, a little smaller, above the chips. */
+.no-data.no-data-card { display: flex; margin: 2px 0 0; padding: 10px 14px 10px 12px; box-shadow: 3px 3px 0 var(--black), 0 0 18px color-mix(in srgb, var(--ok) 24%, transparent); }
+.no-data.no-data-card .no-data-text strong { font-size: 1.1rem; }
+.no-data.no-data-card .no-data-text small { font-size: 0.8rem; }
+@media (max-width: 480px) {
+  .no-data { gap: 10px; padding: 10px 12px; }
+  .no-data-ok { font-size: 0.85rem; }
+}

@@ -89,6 +89,11 @@ Dark only: `color-scheme: dark`, no light theme and no `prefers-color-scheme` bl
   caution tape reading COMING SOON across the top-right corner of its main-page card art and its home page's hero
   screenshot. `stamp.mjs` adds `data-soon` to the card and the app's `<body>`; the style lives in `site.css`. Never
   add or remove `data-soon` by hand.
+- **Collects no data badge:** an app with `"collectsNoData": true` in `apps.json` gets a big green
+  `[ OK ] Collects no data` panel, linked to its privacy policy: in its home page's hero (the `no-data` stamped
+  region, between the intro and the buttons) and as the top line of its main-page card. Set the flag only when the
+  app's privacy policy says it collects nothing (no ads SDK, analytics or crash reporting of its own). Never make a
+  blanket "no data" claim for all apps on studio pages: apps with ads collect data through the ad SDK.
 - **Chips:** `.chip` (`--term-hi`, hairline). **Stats:** `.stats` (dark boxes outlined in the accent).
 - **Fake command line:** `<p class="cmd" aria-hidden="true">` above a hero or the main page's intro, with spans
   `.ps1` (green user@host), `.cwd` (blue path), `.run` (the command), `.err` (red error line, the 404).

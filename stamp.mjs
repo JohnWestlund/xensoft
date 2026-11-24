@@ -11,8 +11,10 @@
 //
 // --check also enforces a few page rules (see pageRules below).
 //
-// apps.json lists every app in footer order: { site: folder under sites/, name, released, soon? }. An app with
-// "released": false is listed with the hidden attribute in every footer, and its card on the main page
+// apps.json lists every app in footer order: { site: folder under sites/, name, released, soon?, collectsNoData? }.
+// "collectsNoData": true puts a "Collects no data" badge (templates/no-data.html) on the app's main-page card and in
+// the <!-- BEGIN no-data --> region of its home page's hero; set it only when the app's privacy policy says so.
+// An app with "released": false is listed with the hidden attribute in every footer, and its card on the main page
 // (sites/www/index.html, <li class="card app">) gets hidden too. "soon": true (optional) marks a listed app
 // whose App Store listing isn't live yet: its card gets a "Coming soon" chip first in its .chips, and its card art
 // and its home page's hero screenshot get an angled "Coming soon" band (data-soon on the card and on <body>). `unreleased`
@@ -44,6 +46,7 @@ for (const app of apps) {
   if (!appFolders.includes(app.site)) problems.push(`apps.json: "${app.site}" has no sites/${app.site}/ folder`);
   if (typeof app.name !== "string" || typeof app.released !== "boolean") problems.push(`apps.json: "${app.site}" needs a name and released (true/false)`);
   if ("soon" in app && typeof app.soon !== "boolean") problems.push(`apps.json: "${app.site}" soon must be true or false`);
+  if ("collectsNoData" in app && typeof app.collectsNoData !== "boolean") problems.push(`apps.json: "${app.site}" collectsNoData must be true or false`);
   if (app.released && unreleased.includes(app.site)) problems.push(`apps.json: "${app.site}" is released but still in unreleased, so deploy.sh won't upload it`);
 }
 const appURL = (site) => `https://${site}.xensoft.com/`;
@@ -91,12 +94,21 @@ function stampRegion(text, name, body, rel) {
   if (!match) { problems.push(`sites/${rel}: no <!-- BEGIN ${name} --> … <!-- END ${name} --> markers`); return text; }
   const indent = match[1];
   const lines = body.split("\n").map((line) => (line ? indent + line : line)).join("\n");
-  return text.replace(re, () => `${indent}<!-- BEGIN ${name} -->\n${lines}\n${indent}<!-- END ${name} -->`);
+  const middle = body ? `${lines}\n` : "";
+  return text.replace(re, () => `${indent}<!-- BEGIN ${name} -->\n${middle}${indent}<!-- END ${name} -->`);
 }
 
 // Main-page cards: one <li class="card app"> per app, hidden exactly when the app isn't released, with the
 // "Coming soon" chip and data-soon (the angled band over its art, in site.css) exactly when it's marked soon.
 const soonChip = '<span class="chip chip-soon">Coming soon</span>';
+
+// "Collects no data" badge (templates/no-data.html): only for apps with "collectsNoData": true in apps.json, which
+// must match the app's own privacy policy. On the main-page card it sits above the chips (one line, between
+// <!-- no-data --> and <!-- /no-data -->); on the app's home page it's the no-data region in the hero.
+const noDataBadge = (app, variant) => fill(template("no-data.html"), {
+  VARIANT: variant ? ` ${variant}` : "",
+  PRIVACY: variant === "no-data-card" ? `${appURL(app.site)}privacy/` : "/privacy/",
+});
 function stampCards(text) {
   const seen = new Set();
   const out = text.replace(/<li class="card app"([^>]*)>([\s\S]*?)<\/li>/g, (whole, attrs, inner) => {
@@ -105,7 +117,12 @@ function stampCards(text) {
     if (!app) { problems.push(`sites/www/index.html: a card links to ${site ?? "no app"}, which isn't in apps.json`); return whole; }
     seen.add(site);
     const bare = attrs.replace(/\s+(hidden|data-soon)\b/g, "");
-    let body = inner.split(soonChip).join("");
+    let body = inner.split(soonChip).join("").replace(/<!-- no-data -->[\s\S]*?<!-- \/no-data -->/g, "");
+    if (app.collectsNoData) {
+      if (!body.includes('<div class="chips">')) problems.push(`sites/www/index.html: ${app.name}'s card has no <div class="chips"> for its Collects no data badge`);
+      const badge = noDataBadge(app, "no-data-card").split("\n").map((l) => l.trim()).join("");
+      body = body.replace('<div class="chips">', `<!-- no-data -->${badge}<!-- /no-data --><div class="chips">`);
+    }
     if (app.soon) {
       if (!body.includes('<div class="chips">')) problems.push(`sites/www/index.html: ${app.name}'s card has no <div class="chips"> for its Coming soon chip`);
       body = body.replace('<div class="chips">', `<div class="chips">${soonChip}`);
@@ -161,6 +178,10 @@ for (const rel of pages) {
   after = stampRegion(after, "site-footer", footer(page), rel);
   if (rel === "www/index.html") after = stampCards(after);
   if (page.kind === "app") after = stampBody(after, page, rel);
+  if (page.kind === "app" && page.path === "/") {
+    const app = apps.find((a) => a.site === page.site);
+    after = stampRegion(after, "no-data", app?.collectsNoData ? noDataBadge(app, "") : "", rel);
+  }
   if (after !== before) {
     changed.push(rel);
     if (!check) writeFileSync(join(root, "sites", rel), after);

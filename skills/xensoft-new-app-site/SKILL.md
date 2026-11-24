@@ -49,7 +49,10 @@ Then, in `~/git/hub/xensoft`:
   `sites/shared/site.css`; change the hero's `.cmd` line to `open <site>`.
 - Remove anything that doesn't apply (an `app-ads.txt` for an app without ads; sections about the old app's
   features).
-- Add `{ "site": "<site>", "name": "<short name>", "released": false }` to `apps.json`.
+- Add `{ "site": "<site>", "name": "<short name>", "released": false }` to `apps.json`. Add
+  `"collectsNoData": true` only if the app has no ads, analytics, crash-reporting or other SDK that sends data and
+  its privacy policy says it collects nothing; it puts a "Collects no data" badge on its card and home page. Keep
+  the `<!-- BEGIN no-data -->` / `<!-- END no-data -->` markers in the home page's hero.
 - Add `<site>` to `unreleased` unless the app is going to App Review now.
 - Add a card to `sites/www/index.html`, copied from an existing card, in `apps.json` order, with its own
   `--accent`.

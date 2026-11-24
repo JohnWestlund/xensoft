@@ -50,7 +50,8 @@ loads anything from another site, or a page misses the shared stylesheet; run it
 `node check-links.mjs`.
 
 `apps.json` is the app list, in footer order: `{ "site": "<folder>", "name": "<short name>", "released": false }`.
-`released` controls what visitors see (footer links, the main-page card); `unreleased` controls what `deploy.sh`
+`"collectsNoData": true` adds a "Collects no data" badge to that app's card and home page; set it only when the
+app's privacy policy says it collects nothing (Moonbubble and CRTerminal today; not apps with ads). `released` controls what visitors see (footer links, the main-page card); `unreleased` controls what `deploy.sh`
 uploads. They differ while an app is in App Review: live pages, hidden card. An optional `"soon": true` on a
 released app adds a "Coming soon" chip to its main-page card (stamped, like `hidden`) for an app that is listed
 on the site before its App Store listing exists.

@@ -3,69 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Xensoft · Apps and games by John Westlund</title>
-  <meta name="description" content="Small, carefully made apps and games for iPhone and iPad by John Westlund. No accounts, fair about ads, private by default.">
+  <title>Xensoft · Apps, games and open source software by John Westlund</title>
+  <meta name="description" content="Apps and games for iPhone and iPad, and open source software for the Mac, by John Westlund. No accounts or subscriptions required.">
   <link rel="canonical" href="https://xensoft.com/">
-  <meta name="theme-color" content="#f4ead7">
+  <meta name="theme-color" content="#1a2331">
   <link rel="icon" type="image/png" href="/img/favicon.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Xensoft · Apps and games by John Westlund">
-  <meta property="og:description" content="Small, carefully made apps and games for iPhone and iPad.">
+  <meta property="og:title" content="Xensoft · Apps, games and open source software by John Westlund">
+  <meta property="og:description" content="Apps, games and open source software by John Westlund.">
   <meta property="og:url" content="https://xensoft.com/">
   <meta property="og:image" content="https://xensoft.com/img/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/shared/site.css">
   <style>
-    /* The studio frame stays neutral (sand, ink, the mark's yellow); each app card carries its own --accent. */
-    .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center; padding-top: clamp(40px, 8vw, 96px); padding-bottom: clamp(32px, 6vw, 64px); }
+    /* The studio's own terminal: yellow prompt (the mark's color); each app card carries its own --accent. */
+    .intro-wrap { padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(32px, 6vw, 64px); }
+    .intro { --pad: clamp(20px, 4vw, 40px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center;
+      background: var(--scan), radial-gradient(90% 120% at 100% 0%, rgba(255, 200, 61, 0.1), transparent 60%), var(--term); box-shadow: var(--lift), 0 0 60px rgba(255, 200, 61, 0.08); }
     .intro h1 { max-width: 12em; }
-    .intro h1 em { font-style: normal; background: linear-gradient(transparent 64%, var(--yellow) 64%, var(--yellow) 92%, transparent 92%); padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .intro h1 em { font-style: normal; color: var(--on-accent); background: var(--yellow); padding: 0 0.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; box-shadow: 0 0 24px rgba(255, 200, 61, 0.35); }
     .intro .lede { margin-bottom: 26px; }
-    .intro .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .big-mark { width: clamp(120px, 22vw, 220px); height: auto; transform: rotate(-5deg); filter: drop-shadow(8px 10px 0 rgba(11, 22, 36, 0.22)); }
+    .intro .actions { display: flex; flex-wrap: wrap; gap: 14px; }
+    .big-mark { width: clamp(120px, 20vw, 210px); height: auto; transform: rotate(-5deg); filter: drop-shadow(8px 10px 0 var(--black)) drop-shadow(0 0 40px rgba(255, 200, 61, 0.35)); }
 
     .principles { list-style: none; margin: 0 0 clamp(56px, 9vw, 88px); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; }
-    .principles li { display: grid; grid-template-columns: 48px 1fr; gap: 4px 14px; align-items: start; background: var(--paper); border: 2px solid var(--sand-deep); border-radius: var(--radius); padding: 18px 20px; }
-    .principles .ico { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; background: var(--ink); color: var(--yellow); display: grid; place-items: center; }
+    .principles li { display: grid; grid-template-columns: 48px 1fr; gap: 4px 14px; align-items: start; background: var(--term); border: 1px dashed var(--line-hi); border-radius: 8px; padding: 18px 20px; }
+    .principles .ico { grid-row: span 2; width: 48px; height: 48px; border-radius: 8px; background: var(--term-hi); border: 1.5px solid var(--c); color: var(--c); display: grid; place-items: center; box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); }
+    .principles li:nth-child(1) { --c: var(--yellow); }
+    .principles li:nth-child(2) { --c: var(--green); }
+    .principles li:nth-child(3) { --c: var(--magenta); }
     .principles .ico svg { width: 26px; height: 26px; }
-    .principles h2 { font-size: 1.3rem; margin: 2px 0 0; }
-    .principles p { margin: 0; color: var(--ink-soft); font-size: 0.97rem; }
+    .principles h2 { font-size: 1.08rem; margin: 2px 0 0; color: var(--c); }
+    .principles p { margin: 0; color: var(--fg-soft); font-size: 0.92rem; }
 
-    .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 22px; }
+    .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 26px; }
     .head h2 { margin: 0; }
     .head p { margin: 0; color: var(--muted); }
     .apps-section { scroll-margin-top: 72px; }
-    .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; padding: 0; margin: 0 0 clamp(56px, 9vw, 96px); list-style: none; }
-    .app { display: flex; flex-direction: column; gap: 16px; padding: 0; overflow: hidden; }
-    .app .art { display: block; aspect-ratio: 1200 / 630; background: var(--accent); border-bottom: var(--edge); }
+    .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 28px; padding: 0; margin: 0 0 clamp(56px, 9vw, 96px); list-style: none; }
+    .app { --pad: 0px; --glow: color-mix(in srgb, var(--hi) 30%, transparent); display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .app::before { margin: 0; box-shadow: inset 0 -2px 0 var(--hi); }
+    .app:hover { border-color: var(--hi); box-shadow: var(--lift), 0 0 30px var(--glow); }
+    .app .art { display: block; aspect-ratio: 1200 / 630; background: var(--accent); border-bottom: 1px solid var(--line); margin-top: -16px; }
     .app .art img { width: 100%; height: 100%; object-fit: cover; }
     .app .body { padding: 0 22px 22px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .app header { display: flex; align-items: center; gap: 14px; }
-    .app header img { width: 60px; height: 60px; border-radius: 14px; border: 2.5px solid var(--ink); margin-top: -46px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); }
-    .app h2 { font-size: 1.8rem; margin: 0; }
-    .app p { margin: 0; color: var(--ink-soft); }
+    /* position + z-index: the icon overlaps the card art from below and must paint above it (and above the Coming
+       soon band, z-index 2), even when the art is positioned. */
+    .app header img { position: relative; z-index: 3; width: 60px; height: 60px; border-radius: 14px; margin-top: -44px; background: var(--term); box-shadow: 0 0 0 2px var(--black), 4px 4px 0 var(--black), 0 0 20px var(--glow); }
+    .app h2 { font-size: 1.5rem; margin: 0; color: var(--hi); }
+    .app p { margin: 0; color: var(--fg-soft); }
     .app .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .app .chip { background: var(--accent); }
-    .app .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
-    .app .links .btn { font-size: 1rem; padding: 11px 16px 10px; }
-    .app .links a:not(.btn) { align-self: center; font-weight: 600; font-size: 0.95rem; }
-    .soon { background: transparent; box-shadow: none; border: 2.5px dashed var(--ink-soft); display: grid; place-items: center; text-align: center; padding: 36px 24px; min-height: 280px; }
-    .soon .mark { font: 3rem/1 var(--display); color: var(--sand-deep); -webkit-text-stroke: 2px var(--ink-soft); }
+    .app .chip { border-color: color-mix(in srgb, var(--hi) 55%, transparent); }
+    .app .links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: auto; padding-top: 6px; }
+    .app .links .btn { --accent: var(--hi); font-size: 0.95rem; padding: 10px 16px; }
+    .app .links a:not(.btn) { display: inline-flex; align-items: center; min-height: 40px; font-weight: 700; font-size: 0.9rem; color: var(--hi); }
+    .soon { background: transparent; box-shadow: none; border: 1.5px dashed var(--line-hi); display: grid; place-items: center; text-align: center; min-height: 280px; }
+    .soon::before { align-self: start; opacity: 0.6; }
+    .soon > div { padding: 12px 24px 28px; }
+    .soon .mark { font: 800 3rem/1 var(--display); color: var(--yellow); text-shadow: 4px 4px 0 var(--black), 0 0 28px rgba(255, 200, 61, 0.35); }
+    .soon p { color: var(--fg-soft); }
 
-    .about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; padding-bottom: clamp(56px, 9vw, 96px); }
+    .about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; padding-bottom: clamp(56px, 9vw, 96px); }
     .about section { scroll-margin-top: 72px; }
-    .about h2 { font-size: 1.7rem; }
-    .about p { color: var(--ink-soft); }
+    .about h2 { font-size: 1.5rem; }
+    .about p { color: var(--fg-soft); }
     .about .card p:last-child { margin-bottom: 0; }
-    .contact { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-    .contact h2 { color: var(--paper); }
-    .contact p { color: #d5dce2; }
+    .contact { border-color: var(--yellow); box-shadow: var(--lift), 0 0 34px rgba(255, 200, 61, 0.12); }
     .contact .btn { margin: 4px 0 18px; overflow-wrap: anywhere; }
-    .contact a:not(.btn) { color: var(--yellow); }
     @media (max-width: 760px) {
       .intro { grid-template-columns: 1fr; }
-      .intro .big-mark { order: -1; width: 96px; }
+      .intro .big-mark { order: -1; width: 88px; }
       .about { grid-template-columns: 1fr; }
     }
   </style>
@@ -86,45 +95,48 @@
   </header>
 
   <main id="main">
-    <section class="intro wrap">
+    <div class="wrap intro-wrap">
+    <section class="intro card" data-title="guest@xensoft: ~">
       <div>
-        <p class="eyebrow">Xensoft · John Westlund, independent developer</p>
-        <h1>Small apps and games, <em>made with care.</em></h1>
-        <p class="lede">Focused apps for iPhone and iPad. No accounts, no clutter, and fair about ads. Each app has its own site with support and a privacy policy.</p>
+        <p class="cmd" aria-hidden="true"><span class="ps1">guest@xensoft</span>:<span class="cwd">~</span>$ <span class="run">cat README</span></p>
+        <p class="eyebrow">Xensoft · John Westlund</p>
+        <h1>Apps, games and <em>open source software.</em></h1>
+        <p class="lede">Xensoft publishes apps and games for iPhone and iPad, and open source software for the Mac. Each project is designed, built and supported by John Westlund, and none require an account or a subscription.</p>
         <div class="actions">
           <a class="btn" href="#apps">See the apps</a>
-          <a class="btn quiet" href="#contact">Get in touch</a>
+          <a class="btn quiet" href="#contact">Contact</a>
         </div>
       </div>
       <img class="big-mark" src="/shared/img/xensoft-mark.png" alt="" width="256" height="256">
     </section>
+    </div>
 
     <div class="wrap">
-      <ul class="principles" aria-label="How the apps are made">
+      <ul class="principles" aria-label="What to expect">
         <li>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 3l18 18"/></svg></span>
           <h2>No accounts</h2>
-          <p>No sign-ups and no logins. Open the app and start.</p>
+          <p>There's nothing to sign up for. Open the app and start using it.</p>
         </li>
         <li>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2.5 2.5L22 14"/></svg></span>
-          <h2>Fair about ads</h2>
-          <p>Some apps show ads to stay free and ask for consent first. Some have none at all.</p>
+          <h2>Ads never interrupt</h2>
+          <p>Free apps show ads between games or levels, never in the middle of one. One purchase removes them for good.</p>
         </li>
         <li>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg></span>
-          <h2>Private by default</h2>
-          <p>Each app's privacy policy says exactly what it collects. This site sets no cookies.</p>
+          <h2>Clear privacy policies</h2>
+          <p>Each app's policy lists what it collects and why. This site doesn't use cookies or analytics.</p>
         </li>
       </ul>
 
       <section class="apps-section" id="apps" aria-labelledby="apps-title">
         <div class="head">
           <h2 id="apps-title">The apps</h2>
-          <p>Tap one for screenshots, support and its privacy policy.</p>
+          <p>Each app has its own site with screenshots, support and a privacy policy.</p>
         </div>
         <ul class="apps" aria-labelledby="apps-title">
-          <li class="card app" style="--accent: #0e3a5c">
+          <li class="card app" style="--accent: #0e3a5c; --hi: #e8b44a" data-title="~/apps/deckhand">
             <a class="art" href="https://deckhand.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/deckhand-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
             <div class="body">
               <header>
@@ -141,8 +153,8 @@
             </div>
           </li>
           <!-- One card per app in apps.json, in the same order. node stamp.mjs sets hidden on the cards of apps that
-               aren't "released" yet; don't add or remove hidden by hand. -->
-          <li class="card app" style="--accent: #2a86a8" hidden>
+               aren't "released" yet and adds the Coming soon chip to apps marked "soon"; don't edit either by hand. -->
+          <li class="card app" style="--accent: #2a86a8; --hi: #5cc8ee" data-title="~/apps/backingup" data-soon>
             <a class="art" href="https://backingup.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/backingup-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
             <div class="body">
               <header>
@@ -150,7 +162,7 @@
                 <h2>Backing Up</h2>
               </header>
               <p>A trailer-backing game. Reverse boats, campers and hay wagons into spots with no room for error.</p>
-              <div class="chips"><span class="chip">iPhone</span><span class="chip">Game</span><span class="chip">Free</span></div>
+              <div class="chips"><span class="chip chip-soon">Coming soon</span><span class="chip">iPhone</span><span class="chip">Game</span><span class="chip">Free</span></div>
               <div class="links">
                 <a class="btn" href="https://backingup.xensoft.com/">Visit site</a>
                 <a href="https://backingup.xensoft.com/support/">Support</a>
@@ -158,7 +170,7 @@
               </div>
             </div>
           </li>
-          <li class="card app" style="--accent: #2a2466" hidden>
+          <li class="card app" style="--accent: #2a2466; --hi: #ffd27a" data-title="~/apps/moonbubble">
             <a class="art" href="https://moonbubble.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/moonbubble-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
             <div class="body">
               <header>
@@ -174,11 +186,11 @@
               </div>
             </div>
           </li>
-          <li class="card soon">
+          <li class="card soon" data-title="~/apps/next">
             <div>
               <p class="mark" aria-hidden="true">?</p>
               <h2>Next app</h2>
-              <p>Something new is pulling out of the garage. Check back soon.</p>
+              <p>I'm working on the next one. Check back soon.</p>
             </div>
           </li>
         </ul>
@@ -186,34 +198,35 @@
     </div>
 
     <div class="wrap about">
-      <section class="card" id="about" aria-labelledby="about-title">
+      <section class="card" data-title="about.txt" id="about" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
-        <p>Xensoft is the name John Westlund publishes his apps under. Every app here is designed, built and supported by one person, so the address on each support page reaches the developer who wrote the code.</p>
-        <p>The apps are small on purpose: each does one thing, works without an account and keeps what it knows on your device wherever it can.</p>
+        <p>Xensoft is where I publish the software I build, from iPhone and iPad apps to open source projects. I design, build and support each one myself, so when you get in touch, you're talking to the person who wrote the code.</p>
+        <p>I keep each project focused on doing one job well. My apps work without an account and keep your settings and progress on your device.</p>
       </section>
-      <section class="card contact" id="contact" aria-labelledby="contact-title">
+      <section class="card contact" data-title="mail" id="contact" aria-labelledby="contact-title">
         <h2 id="contact-title">Contact</h2>
-        <p>Questions, bug reports or ideas:</p>
+        <p>Questions, bug reports and ideas are all welcome:</p>
         <a class="btn" href="mailto:support@westlund.us">support@westlund.us</a>
-        <p>For help with a specific app, its support page is the fastest route. This site's own <a href="/privacy/">privacy notice</a> is short: there's nothing to track.</p>
+        <p>If your question is about a specific app, start with its support page, since most answers are already there. This site's <a href="/privacy/">privacy notice</a> is short because there's nothing to track.</p>
       </section>
     </div>
   </main>
 
   <!-- BEGIN site-footer -->
   <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
     <div class="wrap">
       <div class="foot-studio">
         <a class="foot-brand" href="/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
-        <p>Small apps and games by John Westlund.</p>
+        <p>Apps, games and open source software by John Westlund.</p>
         <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
       </div>
       <nav class="foot-col" aria-label="Apps">
         <h2>Apps</h2>
         <ul>
           <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
-          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
-          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="xensoft.com">

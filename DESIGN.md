@@ -8,15 +8,18 @@ from this file; when a rule here and a page disagree, the rule wins, unless the 
 
 ## The frame (shared by every page; never change it per page)
 
-- **Light theme only.** `color-scheme: light`. No dark mode, no `prefers-color-scheme` blocks.
+- **Dark terminal theme only.** `color-scheme: dark`. No light mode, no `prefers-color-scheme` blocks.
 - **One stylesheet:** `<link rel="stylesheet" href="/shared/site.css">` on every page. Page-specific CSS goes in
-  one `<style>` block in that page's `<head>`, and it uses the tokens below; it never redefines a shared token.
-- **Top bar** (`<header class="bar">`): the sticky sand bar. Its start is stamped (`site-mark` markers): on an app
+  one `<style>` block in that page's `<head>`, and it uses the tokens below; it never redefines a shared token (an app sets its per-site tokens through
+  `<body data-app="<site>">`, below).
+- **Top bar** (`<header class="bar">`): the sticky tmux-style tab bar (`--term-hi`, an `--accent` line under it).
+  Its start is stamped (`site-mark` markers): on an app
   site the Xensoft mark, a `/`, then the app's own `.brand` (icon + short name, linking to `/`); on xensoft.com
   the Xensoft brand. After it, a `<nav class="nav" aria-label="Site">` of at most three short links (an app's
   home page: a gallery anchor, Support, Privacy; its inner pages: App or Game, Support, Privacy). Mark the current
-  page with `aria-current="page"`.
-- **Footer:** stamped from `templates/footer.html` (`site-footer` markers). Don't write a footer by hand.
+  page with `aria-current="page"`; it shows as the highlighted tab. The CSS numbers the tabs `1:` `2:` `3:` above 640px.
+- **Footer:** stamped from `templates/footer.html` (`site-footer` markers). Don't write a footer by hand. It opens
+  with an `aria-hidden` vim status line (`NORMAL`, the site's path from `--here`).
 - **404:** one page for every host, `sites/shared/404.html`.
 - **Nothing from other sites.** No external scripts, stylesheets, fonts, images, iframes, embeds or analytics.
   `https://xensoft.com/privacy/` promises this. Links out (`<a href="https://…">`) are fine.
@@ -24,51 +27,105 @@ from this file; when a rule here and a page disagree, the rule wins, unless the 
   a canonical link to its live `https://` URL, a `<title>` of the form `Page · App` (or `App · tagline` on an
   app's home page), and a meta description.
 
+## The look: a terminal, but graphical
+
+Every site is a dark terminal desktop: cards are terminal windows (title bar, traffic-light dots), the top bar is a
+tmux tab bar, the footer opens with a vim status line, and prompts, comments and a blinking block cursor decorate
+the text. It stays rich, not a text dump: glow in each app's color, faint scanlines in heroes, hard black drop
+shadows, real app art. Decoration never carries meaning, and it never adds words to the page's copy:
+
+- Decorative words (a fake command like `$ open deckhand`) go in an element with `aria-hidden="true"` (`.cmd`) or in
+  CSS `content`, written twice: `content: "$ "; content: "$ " / "";` (the second form hides it from screen
+  readers; older browsers keep the first).
+- The cursor blinks only when motion is allowed (`prefers-reduced-motion` turns it off).
+
 ## Tokens (`sites/shared/site.css`)
+
+Dark only: `color-scheme: dark`, no light theme and no `prefers-color-scheme` blocks.
 
 | Token | Value | Use |
 |---|---|---|
-| `--ink` | `#1e2a38` | Text, every outline, hard shadows, the footer band |
-| `--ink-soft` | `#3a4a5c` | Body copy in cards, ledes |
-| `--muted` | `#5b6878` | Meta lines, captions, eyebrows |
-| `--paper` | `#fff8ec` | Cards, panels, light buttons |
-| `--sand` | `#f4ead7` | Page background, the top bar |
-| `--sand-deep` | `#e9dcc2` | Soft borders and dividers |
-| `--yellow` | `#ffc83d` | The Xensoft mark, primary buttons, focus ring |
-| `--water` / `-deep` / `-light` | `#2a86a8` / `#1f6f8c` / `#3c9dbe` | Links (`--water-deep`) |
-| `--red` `--blue` `--lawn` `--go` | | Accents for small things (chips, card tops) |
-| `--radius` | `18px` | Cards and panels (buttons 14px, small items 10–12px) |
-| `--edge` | `2.5px solid var(--ink)` | The outline on cards, buttons, icons |
-| `--lift` | `0 4px 0 var(--ink)` | The hard drop under cards and buttons |
+| `--bg` | `#0a0e14` | Page background (a dot grid and vignette over it) |
+| `--bg-2` | `#0d121a` | Bands: the gallery, the footer |
+| `--term` | `#111823` | Window bodies: cards, panels, FAQ items, secondary buttons |
+| `--term-hi` | `#1a2331` | Title bars, the top bar, chips, `.path`, table heads |
+| `--line` / `--line-hi` | `#2b3748` / `#3e4c62` | Hairlines and dividers / window edges |
+| `--fg` | `#e6edf3` | Text and headings |
+| `--fg-soft` | `#c3cfdb` | Ledes, card copy, long-form body |
+| `--muted` | `#93a1b3` | Meta lines, captions, eyebrows, window titles (≥ 6:1 on every surface) |
+| `--yellow` | `#ffc83d` | The Xensoft mark, the studio's accent, the focus ring |
+| `--red` `--green` `--blue` `--cyan` `--magenta` `--orange` | `#ff7b72` `#7ee787` `#79c0ff` `#56d4dd` `#d2a8ff` `#ffa657` | ANSI accents for small things: comment marks (`#` in green), `[ OK ]`, icons, errors |
+| `--accent` | per site | The prompt `$`, primary buttons, the active tab, the cursor, glow. `--yellow` on xensoft.com |
+| `--on-accent` | `#0a0e14` | Text on `--accent` |
+| `--link` | per site | Links (`--blue` on xensoft.com) |
+| `--tint` | per site | The hero's deep background color |
+| `--glow` | `--accent` at 32% | Soft glow around buttons, phones, icons, headings |
+| `--radius` | `10px` | Windows (buttons 6px, FAQ items and tables 8px, chips 4px) |
+| `--edge` | `1.5px solid var(--line-hi)` | The window edge |
+| `--lift` | `6px 6px 0 #000` | The hard black drop under windows (buttons: `4px 4px 0`) |
+| `--scan` | a 3px repeating line | Scanlines, layered into hero and band backgrounds only (never over body text) |
 
 ## Type
 
-- Headings: Lilita One (`var(--display)`, self-hosted from `/shared/fonts/`), weight 400. Body: the system font
-  (`var(--body)`), 17px, line height 1.6 (16px on phones).
+- Monospace everywhere, from the system only: `--mono` (`ui-monospace, "SF Mono", Menlo, Consolas, …`); `--display`
+  and `--body` both point at it. No web fonts on the pages (Lilita One stays in `/shared/fonts/` for share images).
+- Body 16px, line height 1.7 (15px on phones). Headings weight 800, tight letter-spacing; the hero `h1` takes the
+  app's `--accent` with a hard black offset and a glow.
 - One `h1` per page. Section titles are `h2`; card titles `h3` (or `h2` inside a list of cards).
-- Small caps labels use `.eyebrow` (uppercase, letter-spaced, `--muted`).
+- Prompts the CSS adds: section `h2`s get `$ `; long-form `h1`/`h2`/`h3` get `# `/`## `/`### `; feature card
+  titles `## `; `.eyebrow` reads as a shell comment (`# `, uppercase, `--muted`); `.meta` gets `// `.
 
 ## Components (use these before inventing new ones)
 
-- **Buttons:** `.btn` (yellow, outlined, hard drop), `.btn.secondary`, `.btn.quiet` (paper). Before launch the App
-  Store button is `<span class="btn stacked" aria-disabled="true">Coming soon<small>to the App Store</small></span>`;
-  on release day it becomes Apple's official badge linking to the App Store listing.
-- **Cards:** `.card` (paper, `--edge`, `--radius`, `--lift`). **Chips:** `.chip`.
-- **Screenshots:** inside `.phone` frames (set its `aspect-ratio` to the capture's ratio), WebP, in a horizontal
-  `.gallery` with `scroll-snap`, each with a `<figcaption>` (bold title, then a muted `<span>` line).
-- **Long-form pages** (privacy, support): `<main id="main" class="doc">`, an `h1`, a `.meta` line ("App for iPhone
-  and iPad · Effective <Month D, YYYY>"), a `.summary` card ("The short version"), then sections. Support FAQs use
-  `<details class="faq">`. Settings paths use `<span class="path">Settings → More → …</span>`.
+- **Windows:** `.card` is a terminal window: `--term` body, `--edge`, `--radius`, `--lift`, and a 30px title bar
+  (`::before`) with the three dots. `data-title="~/apps/deckhand"` on the card writes a title in the bar.
+  `--pad` is the body padding (the bar spans it; set `--pad: 0px` for a card whose art runs edge to edge).
+  A long page's `.summary` is a window titled `summary.txt`.
+- **Buttons:** `.btn` is a keycap (`--accent`, black border, hard drop, glow). `.btn.secondary` and `.btn.quiet` are
+  outlined in `--accent` and bracketed by CSS: `[ See the apps ]`. Before launch the App Store button is
+  `<span class="btn stacked" aria-disabled="true">Coming soon<small>to the App Store</small></span>`, drawn as a
+  dashed "pending" job; on release day it becomes Apple's official badge linking to the App Store listing.
+- **Coming soon band:** an app marked `"soon": true` in `apps.json` gets an angled strip of yellow-and-black
+  caution tape reading COMING SOON across the top-right corner of its main-page card art and its home page's hero
+  screenshot. `stamp.mjs` adds `data-soon` to the card and the app's `<body>`; the style lives in `site.css`. Never
+  add or remove `data-soon` by hand.
+- **Chips:** `.chip` (`--term-hi`, hairline). **Stats:** `.stats` (dark boxes outlined in the accent).
+- **Fake command line:** `<p class="cmd" aria-hidden="true">` above a hero or the main page's intro, with spans
+  `.ps1` (green user@host), `.cwd` (blue path), `.run` (the command), `.err` (red error line, the 404).
+- **Screenshots:** inside `.phone` frames (near-black bezel, accent glow; set its `aspect-ratio` to the capture's
+  ratio), WebP, in a horizontal `.gallery` with `scroll-snap`, each with a `<figcaption>` (bold title after a `> `
+  prompt, then a muted `<span>` line).
+- **App home pages** share `.hero` (scanlines over `--tint`; each page layers its own art: Deckhand's hex lattice,
+  Moonbubble's stars, Backing Up's lane dashes), `.cta`, `.stats`, `.features` (windows titled
+  `feature_01.md`…, each `--c` color tinting its title and bar line), `.gallery-band`, `.fair` (a window of
+  `[ OK ]` lines) and `.notice`, all in `site.css`.
+- **Long-form pages** (privacy, support): `<main id="main" class="doc">` (a man page), an `h1`, a `.meta` line ("App
+  for iPhone and iPad · Effective <Month D, YYYY>"), a `.summary` window ("The short version"), then sections.
+  Support FAQs use `<details class="faq">` (a `▸` that turns when open). Settings paths use
+  `<span class="path">Settings → More → …</span>` (inline code in the accent).
 
 ## Each app's own look (where apps may differ)
 
-An app site may bring its own palette, drawn from the app itself, as extra custom properties in its page `<style>`
-(for example Moonbubble's `--night`, `--moon`; Deckhand's navy and gold). Use them for: the hero background, the
-hero's primary button color, card-top accents, the `theme-color` meta tag and the share image. Keep for every app:
-ink outlines, paper cards, the hard shadows, Lilita One headings, sand page background outside the hero.
+Each app keeps its identity through its accent, mapped into the terminal: it is that app's prompt color. Every page
+of an app site has `<body data-app="<site>">`, and `site.css` sets the app's terminal colors there, so its support
+and privacy pages match the home page:
 
-On the main page each app's card sets `style="--accent: <app color>"` (Deckhand `#0e3a5c`, Backing Up `#2a86a8`,
-Moonbubble `#2a2466`); its banner (1200×630) fills the card's art.
+| App | `--accent` (prompt, buttons) | `--link` | `--tint` (hero) | `theme-color` |
+|---|---|---|---|---|
+| Deckhand | `#e8b44a` gold | `#7cc4ea` | `#0e3a5c` navy | `#0e3a5c` |
+| Backing Up | `#5cc8ee` water | `#8fdcf5` | `#1f6f8c` | `#2a86a8` |
+| Moonbubble | `#ffd27a` moon gold | `#c9b8ff` lilac | `#2a2466` night indigo | `#1d1a4f` |
+
+xensoft.com's pages and the 404 use `theme-color` `#1a2331` (the top bar). A new app adds its own `body[data-app="<site>"]` line to `site.css` (accent ≥ 4.5:1 against `--term` and with
+`--on-accent` on it; link ≥ 4.5:1 on `--bg`). Its home page `<style>` may add more of the app's own colors as
+custom properties (lightened for the dark background) for the hero art and the six feature colors (`--c`). Keep
+for every app: the window chrome, the hard black shadows, monospace type, the dark page outside the hero, and hero
+text on a dark enough tint (body text ≥ 4.5:1).
+
+On the main page each app's card sets `style="--accent: <app's deep color>; --hi: <app's accent>"` and
+`data-title="~/apps/<site>"` (Deckhand `#0e3a5c` / `#e8b44a`, Backing Up `#2a86a8` / `#5cc8ee`, Moonbubble
+`#2a2466` / `#ffd27a`); `--accent` fills behind the banner (1200×630) and `--hi` colors the name, links, button and
+glow.
 
 ## Images
 
@@ -81,8 +138,17 @@ Moonbubble `#2a2466`); its banner (1200×630) fills the card's art.
 
 ## Words
 
-- Plain, short, friendly. App pages speak to the reader ("you") about the app; legal pages use "we". No hype
-  words ("revolutionary", "ultimate"), no exclamation marks.
+- John's voice: clear, direct and friendly, without padding. Say what something does and, when it helps, why, in
+  one short sentence ("Ads help pay for it, so I kept them away from the game itself").
+- The main page's intro, titles and descriptions are more formal: what Xensoft publishes, in the third person
+  ("Xensoft publishes apps and games for iPhone and iPad, and open source software for the Mac"). It covers all
+  of the work, not only the iPhone and iPad apps.
+- First person singular in the About section and on support pages ("I design, build and support…", "Email me."),
+  "you" for the reader, "we" only in the legal pages (privacy policies).
+- Concrete over clever: "Ads never interrupt", not "Fair about ads"; "I make apps and games for iPhone and iPad",
+  not a slogan. No puns, taglines, hype words ("revolutionary", "ultimate", "made with care", "no clutter") or
+  exclamation marks. The one exception is the 404 page, which can joke, as long as the joke stays in the terminal
+  theme (a fake shell session, `No such file or directory`).
 - Claims must be true of the shipping app: privacy facts come from the app's code and its App Store privacy label,
   features from the app itself. When a fact is unknown, ask; don't guess.
 - Support address everywhere: `support@westlund.us`. Copyright line: `© 2026 John Westlund` (it's in the footer
@@ -92,7 +158,10 @@ Moonbubble `#2a2466`); its banner (1200×630) fills the card's art.
 
 ## Layout and responsiveness
 
-- Content width `--max` (1120px) inside `.wrap`; long-form pages 760px.
+- Content width `--max` (1120px) inside `.wrap`; long-form pages 800px.
 - Test at 320, 375 and 1280px: no horizontal page scroll, the top bar fits on one line (below 481px an app's
   name leaves the bar; keep nav labels short so it still fits at 320px), tap targets ≥ 40px tall.
-- Respect `prefers-reduced-motion` (the shared CSS turns off button motion and smooth scrolling).
+- Respect `prefers-reduced-motion` (the shared CSS turns off button motion, the blinking cursor and smooth
+  scrolling).
+- Contrast: body text and links at least WCAG AA (4.5:1) on the surface they sit on; check hero text against the
+  lightest part of the hero's gradient. Focus stays visible (`--yellow` ring).

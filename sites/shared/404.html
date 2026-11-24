@@ -7,9 +7,15 @@
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/shared/site.css">
   <style>
-    main { min-height: calc(100vh - 62px); display: grid; place-items: center; text-align: center; padding: 40px 16px; }
-    .bay { display: inline-block; padding: 18px 30px; border: 6px dashed var(--ink-soft); border-radius: 22px; margin-bottom: 26px; }
-    .bay span { font: clamp(4rem, 16vw, 7rem)/1 var(--display); }
+    main { min-height: calc(100vh - 57px); display: grid; place-items: center; padding: 40px var(--gutter); }
+    .lost { width: min(100%, 620px); }
+    .lost .cmd { margin-bottom: 22px; }
+    .lost .cmd p { margin: 0 0 8px; }
+    .lost .cmd .out { display: block; color: var(--yellow); }
+    .lost .lede code { font-family: var(--mono); color: var(--accent, var(--yellow)); }
+    .lost .btn small { font-weight: 400; opacity: 0.8; margin-left: 6px; }
+    .bay { display: inline-block; padding: 10px 22px; border: 3px dashed var(--red); border-radius: 8px; margin-bottom: 22px; box-shadow: 0 0 30px rgba(255, 123, 114, 0.18); }
+    .bay span { --accent: var(--red); --glow: rgba(255, 123, 114, 0.35); font: 800 clamp(3.6rem, 15vw, 6.5rem)/1 var(--display); letter-spacing: -0.04em; }
   </style>
 </head>
 <body>
@@ -21,27 +27,39 @@
     </div>
   </header>
   <main>
-    <div>
+    <div class="lost">
+      <div class="cmd" aria-hidden="true">
+        <p><span class="ps1">guest@xensoft</span>:<span class="cwd">~</span>$ <span class="run">cd <span data-path>./this-page</span></span><span class="err">bash: cd: no such file or directory</span></p>
+        <p><span class="ps1">guest@xensoft</span>:<span class="cwd">~</span>$ <span class="run">sudo find / -name this-page</span><span class="err">find: it's not here either</span></p>
+        <p><span class="ps1">guest@xensoft</span>:<span class="cwd">~</span>$ <span class="run">fortune</span><span class="out">You will find what you're looking for on the home page.</span></p>
+      </div>
       <div class="bay" aria-hidden="true"><span class="outlined">404</span></div>
-      <h1>Missed the spot</h1>
-      <p class="lede">This page isn't here. Pull forward and try again.</p>
-      <p><a class="btn" href="/">Back to the start</a></p>
+      <h1>No such file or directory</h1>
+      <p class="lede">This page doesn't exist, or it moved without leaving a forwarding address. Even <code>sudo</code> couldn't find it.</p>
+      <p><a class="btn" href="/">cd ~ <small>(go to the home page)</small></a></p>
     </div>
+    <script>
+      // Show the path the visitor actually asked for in the fake shell above (decoration only).
+      let path = location.pathname;
+      try { path = decodeURIComponent(path); } catch {}
+      document.querySelectorAll("[data-path]").forEach((el) => { el.textContent = path; });
+    </script>
   </main>
   <!-- BEGIN site-footer -->
   <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
     <div class="wrap">
       <div class="foot-studio">
         <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
-        <p>Small apps and games by John Westlund.</p>
+        <p>Apps, games and open source software by John Westlund.</p>
         <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
       </div>
       <nav class="foot-col" aria-label="Apps">
         <h2>Apps</h2>
         <ul>
           <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
-          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
-          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
         </ul>
       </nav>
       <p class="fine">© 2026 John Westlund</p>

@@ -11,10 +11,13 @@
 //
 // --check also enforces a few page rules (see pageRules below).
 //
-// apps.json lists every app in footer order: { site: folder under sites/, name, released }. An app with
+// apps.json lists every app in footer order: { site: folder under sites/, name, released, soon? }. An app with
 // "released": false is listed with the hidden attribute in every footer, and its card on the main page
-// (sites/www/index.html, <li class="card app">) gets hidden too. `unreleased` (deploy.sh) is a separate list:
-// a site leaves it before App Review, while the app stays "released": false until release day.
+// (sites/www/index.html, <li class="card app">) gets hidden too. "soon": true (optional) marks a listed app
+// whose App Store listing isn't live yet: its card gets a "Coming soon" chip first in its .chips, and its card art
+// and its home page's hero screenshot get an angled "Coming soon" band (data-soon on the card and on <body>). `unreleased`
+// (deploy.sh) is a separate list: a site leaves it before App Review, while the app stays "released": false
+// until it should show on the main page.
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +43,7 @@ for (const folder of appFolders) {
 for (const app of apps) {
   if (!appFolders.includes(app.site)) problems.push(`apps.json: "${app.site}" has no sites/${app.site}/ folder`);
   if (typeof app.name !== "string" || typeof app.released !== "boolean") problems.push(`apps.json: "${app.site}" needs a name and released (true/false)`);
+  if ("soon" in app && typeof app.soon !== "boolean") problems.push(`apps.json: "${app.site}" soon must be true or false`);
   if (app.released && unreleased.includes(app.site)) problems.push(`apps.json: "${app.site}" is released but still in unreleased, so deploy.sh won't upload it`);
 }
 const appURL = (site) => `https://${site}.xensoft.com/`;
@@ -90,7 +94,9 @@ function stampRegion(text, name, body, rel) {
   return text.replace(re, () => `${indent}<!-- BEGIN ${name} -->\n${lines}\n${indent}<!-- END ${name} -->`);
 }
 
-// Main-page cards: one <li class="card app"> per app, hidden exactly when the app isn't released.
+// Main-page cards: one <li class="card app"> per app, hidden exactly when the app isn't released, with the
+// "Coming soon" chip and data-soon (the angled band over its art, in site.css) exactly when it's marked soon.
+const soonChip = '<span class="chip chip-soon">Coming soon</span>';
 function stampCards(text) {
   const seen = new Set();
   const out = text.replace(/<li class="card app"([^>]*)>([\s\S]*?)<\/li>/g, (whole, attrs, inner) => {
@@ -98,11 +104,28 @@ function stampCards(text) {
     const app = apps.find((a) => a.site === site);
     if (!app) { problems.push(`sites/www/index.html: a card links to ${site ?? "no app"}, which isn't in apps.json`); return whole; }
     seen.add(site);
-    const bare = attrs.replace(/\s+hidden\b/, "");
-    return `<li class="card app"${bare}${app.released ? "" : " hidden"}>${inner}</li>`;
+    const bare = attrs.replace(/\s+(hidden|data-soon)\b/g, "");
+    let body = inner.split(soonChip).join("");
+    if (app.soon) {
+      if (!body.includes('<div class="chips">')) problems.push(`sites/www/index.html: ${app.name}'s card has no <div class="chips"> for its Coming soon chip`);
+      body = body.replace('<div class="chips">', `<div class="chips">${soonChip}`);
+    }
+    return `<li class="card app"${bare}${app.soon ? " data-soon" : ""}${app.released ? "" : " hidden"}>${body}</li>`;
   });
   for (const app of apps) if (!seen.has(app.site)) problems.push(`sites/www/index.html: no card for ${app.name} (${appURL(app.site)})`);
   return out;
+}
+
+// App pages: <body data-app="<site>"> gets data-soon exactly when the app is marked soon (the angled band over its
+// hero screenshot, in site.css).
+function stampBody(text, page, rel) {
+  const app = apps.find((a) => a.site === page.site);
+  const match = text.match(/^[ \t]*<body\b([^>]*)>/m);
+  if (!match) { problems.push(`sites/${rel}: no <body> tag`); return text; }
+  if (!new RegExp(`data-app="${page.site}"`).test(match[1])) problems.push(`sites/${rel}: <body> needs data-app="${page.site}"`);
+  const bare = match[1].replace(/\s+data-soon\b/g, "");
+  const indent = match[0].slice(0, match[0].indexOf("<"));
+  return text.replace(match[0], `${indent}<body${bare}${app?.soon ? " data-soon" : ""}>`);
 }
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
@@ -137,6 +160,7 @@ for (const rel of pages) {
   let after = stampRegion(before, "site-mark", mark(page), rel);
   after = stampRegion(after, "site-footer", footer(page), rel);
   if (rel === "www/index.html") after = stampCards(after);
+  if (page.kind === "app") after = stampBody(after, page, rel);
   if (after !== before) {
     changed.push(rel);
     if (!check) writeFileSync(join(root, "sites", rel), after);

@@ -54,7 +54,8 @@ the capture's ratio; update `width`/`height`, `alt` and the `<figcaption>`.
 **App release:**
 - Before App Review: remove the app's line from `unreleased` (so `deploy.sh` uploads its site).
 - On release day: set `"released": true` in `apps.json`, run `node stamp.mjs` (unhides its main-page card and every
-  footer link), and replace the "Coming soon" `<span class="btn stacked" aria-disabled="true">` on its home page
+  footer link; dropping `"soon"` there removes the "Coming soon" chip and the angled band from its card and hero),
+  and replace the "Coming soon" `<span class="btn stacked" aria-disabled="true">` on its home page
   with Apple's App Store badge linking to the listing. Uncomment the Smart App Banner meta tag with the numeric
   app ID if the page has one.
 

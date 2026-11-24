@@ -12,14 +12,14 @@ commands below from the repository root. Node is the only tool needed (no depend
 | `https://deckhand.xensoft.com/` | `sites/deckhand/` | Deckhand showcase (the first app to launch) |
 | `https://deckhand.xensoft.com/privacy/` | `sites/deckhand/privacy/` | Deckhand privacy policy (App Store, AdMob consent message) |
 | `https://deckhand.xensoft.com/support/` | `sites/deckhand/support/` | Deckhand support page and FAQ (App Store Support URL) |
-| `https://backingup.xensoft.com/` | `sites/backingup/` | Backing Up showcase. **Unreleased:** hidden on the main page and not deployed (see below). |
+| `https://backingup.xensoft.com/` | `sites/backingup/` | Backing Up showcase. Listed on the main page as a preview (`"soon": true`): a "Coming soon" chip and an angled "Coming soon" band over its card art and its hero screenshot; its App Store button says "Coming soon" until the listing is live. |
 | `https://backingup.xensoft.com/privacy/` | `sites/backingup/privacy/` | Privacy policy (App Store, AdMob consent message, in-app link) |
 | `https://backingup.xensoft.com/support/` | `sites/backingup/support/` | Support page and FAQ (App Store Support URL) |
-| `https://moonbubble.xensoft.com/` | `sites/moonbubble/` | Moonbubble Lullabies showcase. **Unreleased** (see below). No ads, so no `app-ads.txt`. |
+| `https://moonbubble.xensoft.com/` | `sites/moonbubble/` | Moonbubble Lullabies showcase. Listed on the main page; its App Store button says "Coming soon" until the listing is live. No ads, so no `app-ads.txt`. |
 | `https://moonbubble.xensoft.com/privacy/` | `sites/moonbubble/privacy/` | Privacy policy (App Store; the app collects no data) |
 | `https://moonbubble.xensoft.com/support/` | `sites/moonbubble/support/` | Support page and FAQ (App Store Support URL) |
 | `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host whose app uses AdMob |
-| `/shared/…` on every host | `sites/shared/` | `site.css`, the Lilita One font (OFL), the Xensoft mark (`img/`), the 404 page |
+| `/shared/…` on every host | `sites/shared/` | `site.css` (the terminal theme), the Lilita One font (OFL; used for share images, not loaded by the pages), the Xensoft mark (`img/`), the 404 page |
 
 A CloudFront Function (in `infra/site.yaml`) routes `<name>.xensoft.com/<path>` to `<name>/<path>` in the bucket,
 adds `index.html` to directory URLs and redirects `/privacy` to `/privacy/`. The certificate covers
@@ -34,7 +34,7 @@ can't drift apart:
 - **Top bar.** On an app site: `[X] / [icon] App name`, where the Xensoft mark goes to `https://xensoft.com/` and
   the app's icon and name go to the app's own home. On xensoft.com and the 404 page, the bar starts with the
   Xensoft brand. On phones (≤480px) an app's name leaves the bar; the icon stays.
-- **Footer.** Three columns on the ink band: Xensoft (mark, one line, the support address); Apps (every app in
+- **Footer.** A vim-style status line, then three columns: Xensoft (mark, one line, the support address); Apps (every app in
   `apps.json`, unreleased ones `hidden`); and this site's own links (an app's Home, Support and Privacy policy, or
   xensoft.com's Apps, Contact and Privacy). The © line runs underneath.
 
@@ -48,7 +48,9 @@ loads anything from another site, or a page misses the shared stylesheet; run it
 
 `apps.json` is the app list, in footer order: `{ "site": "<folder>", "name": "<short name>", "released": false }`.
 `released` controls what visitors see (footer links, the main-page card); `unreleased` controls what `deploy.sh`
-uploads. They differ while an app is in App Review: live pages, hidden card.
+uploads. They differ while an app is in App Review: live pages, hidden card. An optional `"soon": true` on a
+released app adds a "Coming soon" chip to its main-page card (stamped, like `hidden`) for an app that is listed
+on the site before its App Store listing exists.
 
 The design rules every page follows (tokens, type, components, voice) are in `DESIGN.md`.
 
@@ -160,10 +162,17 @@ Deckhand's images (icons, share image, screens, its card art) are generated from
 
 1. **Before App Review:** take its name out of `unreleased` and run `./deploy.sh`. Reviewers open the
    privacy and support URLs, so they must be live. The main page still hides the card.
-2. **On release day:** set `"released": true` in `apps.json` and run `node stamp.mjs` (it unhides the card and
-   every footer link), swap its "Coming soon" button for the App Store badge, and deploy again.
+2. **To announce it before launch (optional):** set `"released": true, "soon": true` and run `node stamp.mjs`:
+   the card and footer links show, with a "Coming soon" chip on the card and an angled "Coming soon" band over its
+   card art and its home page's hero screenshot (`data-soon`, stamped on the card and on the app's `<body>`).
+3. **On release day:** set `"released": true` in `apps.json` (and drop `"soon"`), run `node stamp.mjs` (it
+   unhides the card and every footer link, and removes the chip and the band), swap its "Coming soon" button for the App Store
+   badge, and deploy again.
 
-Backing Up and Moonbubble are unreleased today.
+Backing Up is listed as coming soon (`"soon": true`), with its pages deployed. Moonbubble is released on the
+site, but its home page keeps "Coming soon" until
+its App Store listing exists; then swap in Apple's official badge (self-hosted under `sites/shared/img/`) and the
+listing URL, and turn on its Smart App Banner.
 
 ## Where these URLs go
 

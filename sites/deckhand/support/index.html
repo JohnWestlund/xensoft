@@ -12,11 +12,13 @@
   <link rel="stylesheet" href="/shared/site.css">
   <style>
     .contact { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: center; margin: 24px 0 8px; }
+    .contact::before { flex: 0 0 calc(100% + 2 * var(--pad)); margin-bottom: 0; }
     .contact p { margin: 0; flex: 1 1 260px; }
+    .contact .btn { overflow-wrap: anywhere; }
     .doc h2 { margin-top: 1.6em; }
   </style>
 </head>
-<body>
+<body data-app="deckhand">
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <div class="wrap">
@@ -38,7 +40,7 @@
     <p class="lede">A question about the deck, a missing purchase, or something that doesn't look right? Start here.</p>
 
     <div class="card contact">
-      <p><strong>Email the developer.</strong> Include your iPhone or iPad model, iOS version and what you were doing (for example "Cities &amp; Knights, 4 players, after New Year"). You'll hear back from a real person, usually within a few days.</p>
+      <p><strong>Email me.</strong> Include your iPhone or iPad model, iOS version and what you were doing (for example "Cities &amp; Knights, 4 players, after New Year"). I usually reply within a few days.</p>
       <a class="btn" href="mailto:support@westlund.us?subject=Deckhand%20support">support@westlund.us</a>
     </div>
 
@@ -109,18 +111,19 @@
 
   <!-- BEGIN site-footer -->
   <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
     <div class="wrap">
       <div class="foot-studio">
         <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
-        <p>Small apps and games by John Westlund.</p>
+        <p>Apps, games and open source software by John Westlund.</p>
         <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
       </div>
       <nav class="foot-col" aria-label="Apps">
         <h2>Apps</h2>
         <ul>
           <li><a href="https://deckhand.xensoft.com/" aria-current="true">Deckhand</a></li>
-          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
-          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Deckhand site">

@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Deckhand">
   <meta property="og:title" content="Deckhand · Event cards for your board game night">
-  <meta property="og:description" content="Flip a card, not the dice. Every event explained, barbarians tracked, your game saved.">
+  <meta property="og:description" content="A deck of event cards in place of the dice, with every event explained, the barbarians tracked and your game saved.">
   <meta property="og:url" content="https://deckhand.xensoft.com/">
   <meta property="og:image" content="https://deckhand.xensoft.com/img/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -29,61 +29,31 @@
    "image": "https://deckhand.xensoft.com/img/icon-512.png", "url": "https://deckhand.xensoft.com/"}
   </script>
   <style>
-    /* Deckhand's own colors from the app: night ocean, gold lettering, parchment cards (tools/assets/art/palette.py
-       in the Deckhand repo). The shared tokens stay for text, buttons and cards. */
-    :root { --ocean: #0e3a5c; --ocean-light: #1e6a93; --ocean-deep: #06203a; --gold: #e8b44a; --gold-light: #ffe08a; --parchment: #f4e7c8; --foam: #cfe8f2; --brick: #b5472d; --lumber: #2e6b3a; --grain: #e9c24b; --ore: #7c8a99; }
-    .bar .brand img { border-radius: 9px; }
+    /* Deckhand's own colors from the app (tools/assets/art/palette.py in the Deckhand repo): night ocean, gold
+       lettering, the resource colors, lightened for the dark terminal. The shared hero, cards and gallery come
+       from site.css; data-app="deckhand" on <body> sets the gold prompt. */
+    :root { --ocean: #0e3a5c; --ocean-light: #1e6a93; --ocean-deep: #06203a; --gold: #e8b44a; --gold-light: #ffe08a; --foam: #cfe8f2;
+      --brick: #ff8a6b; --wave: #6cc0ef; --lumber: #7fd18b; --grain: #ffd95e; --ore: #b4c2d1; }
 
-    /* Hero: the night sea with a faint hex lattice, like the app's table. */
-    .hero { background: radial-gradient(120% 80% at 50% 0%, var(--ocean-light), var(--ocean) 55%, var(--ocean-deep)); color: var(--foam); position: relative; overflow: hidden; border-bottom: var(--edge); }
-    .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.09;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='180' viewBox='0 0 104 180'%3E%3Cpath d='M52 0 104 30v60L52 120 0 90V30zM52 120v60M0 30v-30M104 30V0' fill='none' stroke='%23cfe8f2' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 104px 180px; }
-    .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 84px); padding-bottom: clamp(48px, 8vw, 96px); }
-    .hero .icon { width: 96px; height: 96px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: var(--lift); margin-bottom: 22px; }
-    .hero .eyebrow { color: var(--gold-light); }
-    .hero h1 { color: var(--gold); text-shadow: 0 2px 0 #5a3a0e, 0 4px 0 #3a2508, 0 10px 18px rgba(0, 0, 0, 0.35); margin-bottom: 0.25em; }
-    .hero .lede { color: #e6f3f8; }
-    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
-    .cta .btn.secondary { background: var(--ocean-light); }
-    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding: 0; list-style: none; }
-    .stats li { background: rgba(3, 15, 30, 0.35); border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 0.95rem; }
-    .stats b { font: 1.35rem/1 var(--display); margin-right: 4px; color: var(--gold-light); }
-    .hero .phone { justify-self: center; width: min(280px, 72vw); transform: rotate(3deg); }
+    /* Hero: the night sea with a faint hex lattice, like the app's table, under the scanlines. */
+    .hero { background:
+      var(--scan),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='180' viewBox='0 0 104 180'%3E%3Cpath d='M52 0 104 30v60L52 120 0 90V30zM52 120v60M0 30v-30M104 30V0' fill='none' stroke='%23cfe8f2' stroke-opacity='0.08' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 104px 180px,
+      radial-gradient(120% 80% at 50% 0%, var(--ocean-light), var(--ocean) 50%, var(--ocean-deep) 80%, var(--bg)); }
+    .hero h1 { text-shadow: 3px 3px 0 #3a2508, 6px 6px 0 var(--black), 0 0 30px var(--glow); }
 
     /* Screens from the iPhone 17 Pro Max captures, so a taller frame than the shared one. */
     .phone { aspect-ratio: 1320 / 2868; border-radius: 34px; }
 
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 36px; }
-    .features .card { border-top-width: 10px; }
-    .features .card:nth-child(6n+1) { border-top-color: var(--brick); }
-    .features .card:nth-child(6n+2) { border-top-color: var(--ocean-light); }
-    .features .card:nth-child(6n+3) { border-top-color: var(--lumber); }
-    .features .card:nth-child(6n+4) { border-top-color: var(--grain); }
-    .features .card:nth-child(6n+5) { border-top-color: var(--ore); }
-    .features .card:nth-child(6n+6) { border-top-color: var(--gold); }
-    .features p { color: var(--ink-soft); margin: 0; }
-
-    .gallery-band { background: var(--paper); border-top: var(--edge); border-bottom: var(--edge); }
-    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(200px, 22vw, 240px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
-      padding: 10px var(--gutter) 30px; margin: 30px calc(var(--gutter) * -1) 0; scrollbar-width: thin; }
-    .gallery figure { margin: 0; scroll-snap-align: start; }
-    .gallery figcaption { margin-top: 16px; font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
-    .scroll-hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
-
-    .fair { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; align-items: start; }
-    .fair ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-    .fair li { background: var(--paper); border: var(--edge); border-radius: 14px; padding: 14px 16px 14px 54px; position: relative; box-shadow: 0 3px 0 var(--ink); }
-    .fair li::before { content: "✓"; position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--lumber); color: var(--paper);
-      display: grid; place-items: center; font-weight: 900; border: 2px solid var(--ink); font-size: 0.85rem; }
-    .notice { color: var(--muted); font-size: 0.9rem; max-width: 46em; }
-
-    @media (max-width: 860px) {
-      .hero .wrap, .fair { grid-template-columns: 1fr; }
-      .hero .phone { margin-top: 8px; width: min(240px, 66vw); }
-    }
+    .features .card:nth-child(6n+1) { --c: var(--brick); }
+    .features .card:nth-child(6n+2) { --c: var(--wave); }
+    .features .card:nth-child(6n+3) { --c: var(--lumber); }
+    .features .card:nth-child(6n+4) { --c: var(--grain); }
+    .features .card:nth-child(6n+5) { --c: var(--ore); }
+    .features .card:nth-child(6n+6) { --c: var(--gold); }
   </style>
 </head>
-<body>
+<body data-app="deckhand">
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <div class="wrap">
@@ -104,6 +74,7 @@
     <section class="hero">
       <div class="wrap">
         <div>
+          <p class="cmd" aria-hidden="true"><span class="cwd">~/apps</span> $ <span class="run">open deckhand</span></p>
           <img class="icon" src="/img/icon-256.png" alt="Deckhand app icon" width="96" height="96">
           <p class="eyebrow">Event cards for iPhone and iPad</p>
           <h1>Deckhand</h1>
@@ -126,8 +97,8 @@
     <section class="section">
       <div class="wrap">
         <p class="eyebrow">Why use it</p>
-        <h2>Flip a card, not the dice</h2>
-        <p class="lede">The event deck keeps the numbers fair over a whole game and gives every turn a small story. Deckhand runs the deck so the table can keep playing.</p>
+        <h2>Why a deck instead of dice</h2>
+        <p class="lede">Dice can favor the same few numbers for a whole game. A deck of 36 cards evens them out, and Deckhand handles the shuffling, the events and the bookkeeping so you can focus on playing.</p>
         <div class="features">
           <article class="card">
             <h3>The full event deck</h3>
@@ -176,8 +147,8 @@
       <div class="wrap fair">
         <div>
           <p class="eyebrow">Free to use</p>
-          <h2>Never during play</h2>
-          <p class="lede">Deckhand is free with ads, and they stay out of the game. One purchase removes them for good.</p>
+          <h2>Free, with ads kept out of the game</h2>
+          <p class="lede">Deckhand is free. Ads help pay for it, so I kept them away from the game itself, and one purchase removes them for good.</p>
           <p><a href="/privacy/">How ads and privacy work</a></p>
         </div>
         <ul>
@@ -195,18 +166,19 @@
 
   <!-- BEGIN site-footer -->
   <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
     <div class="wrap">
       <div class="foot-studio">
         <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
-        <p>Small apps and games by John Westlund.</p>
+        <p>Apps, games and open source software by John Westlund.</p>
         <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
       </div>
       <nav class="foot-col" aria-label="Apps">
         <h2>Apps</h2>
         <ul>
           <li><a href="https://deckhand.xensoft.com/" aria-current="true">Deckhand</a></li>
-          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
-          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Deckhand site">

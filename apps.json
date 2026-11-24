@@ -1,5 +1,5 @@
 [
   { "site": "deckhand", "name": "Deckhand", "released": true },
-  { "site": "backingup", "name": "Backing Up", "released": false },
-  { "site": "moonbubble", "name": "Moonbubble", "released": false }
+  { "site": "backingup", "name": "Backing Up", "released": true, "soon": true },
+  { "site": "moonbubble", "name": "Moonbubble", "released": true }
 ]

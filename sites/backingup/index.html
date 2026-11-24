@@ -29,60 +29,46 @@
    "image": "https://backingup.xensoft.com/img/icon-512.png", "url": "https://backingup.xensoft.com/"}
   </script>
   <style>
-    /* Hero: the boat-ramp water from the app icon, lane dashes and a parking bay around the phone. */
-    .hero { background: var(--water); color: var(--paper); position: relative; overflow: hidden; border-bottom: var(--edge); }
-    .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: repeating-linear-gradient(90deg, var(--water-light) 0 26px, transparent 26px 48px) 0 82% / 100% 3px no-repeat; opacity: 0.8; }
-    .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 84px); padding-bottom: clamp(48px, 8vw, 96px); }
-    .hero .icon { width: 96px; height: 96px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: var(--lift); margin-bottom: 22px; }
-    .hero .eyebrow { color: #d6eef6; }
-    .hero h1 { margin-bottom: 0.25em; }
-    .hero .lede { color: #eef8fb; }
-    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
-    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding: 0; list-style: none; }
-    .stats li { background: rgba(11, 22, 36, 0.28); border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 0.95rem; }
-    .stats b { font: 1.35rem/1 var(--display); margin-right: 4px; color: var(--yellow); }
+    /* Backing Up's own colors from the app icon: boat-ramp water, lane paint, the game's bright toys, lightened for
+       the dark terminal. The shared hero, cards and gallery come from site.css; data-app="backingup" on <body>
+       sets the water-blue prompt. */
+    :root { --water: #2a86a8; --water-deep: #1f6f8c; --water-light: #3c9dbe; --lane: #ffc83d; --go: #3fd6c4; --lawn: #9ed98a; --sky: #79c0ff; }
+
+    /* Hero: the boat-ramp water with lane dashes, under the scanlines. */
+    .hero { background:
+      var(--scan),
+      repeating-linear-gradient(90deg, rgba(255, 200, 61, 0.55) 0 26px, transparent 26px 48px) 0 86% / 100% 3px no-repeat,
+      radial-gradient(120% 85% at 50% 0%, var(--water-deep), #164f66 45%, #0b2a3a 75%, var(--bg)); }
+    .hero h1 { color: #f2fbff; text-shadow: 3px 3px 0 var(--water-deep), 6px 6px 0 var(--black), 0 0 30px var(--glow); }
+
+    /* A parking bay of corner marks around the hero phone. */
     .bay { position: relative; justify-self: center; width: min(300px, 78vw); padding: 26px; }
-    .bay::before, .bay::after { content: ""; position: absolute; inset: 0; border: 7px solid var(--paper); border-radius: 26px; opacity: 0.95;
+    .bay::before, .bay::after { content: ""; position: absolute; inset: 0; border: 6px solid var(--lane); border-radius: 22px; opacity: 0.95;
       -webkit-mask: conic-gradient(from 0deg at 64px 64px, #0000 75%, #000 0) 0 0 / calc(100% - 64px) calc(100% - 64px);
-              mask: conic-gradient(from 0deg at 64px 64px, #0000 75%, #000 0) 0 0 / calc(100% - 64px) calc(100% - 64px); }
-    .bay::after { inset: 6px -6px -6px 6px; border-color: var(--ink); opacity: 0.35; z-index: -1; }
+              mask: conic-gradient(from 0deg at 64px 64px, #0000 75%, #000 0) 0 0 / calc(100% - 64px) calc(100% - 64px);
+      filter: drop-shadow(0 0 10px rgba(255, 200, 61, 0.45)); }
+    .bay::after { inset: 6px -6px -6px 6px; border-color: var(--black); opacity: 0.6; z-index: -1; filter: none; }
     .bay .phone { transform: rotate(3deg); }
 
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 36px; }
-    .features .card { border-top-width: 10px; }
-    .features .card:nth-child(6n+1) { border-top-color: var(--red); }
-    .features .card:nth-child(6n+2) { border-top-color: var(--water); }
-    .features .card:nth-child(6n+3) { border-top-color: var(--lawn); }
-    .features .card:nth-child(6n+4) { border-top-color: var(--yellow); }
-    .features .card:nth-child(6n+5) { border-top-color: var(--go); }
-    .features .card:nth-child(6n+6) { border-top-color: var(--blue); }
-    .features p { color: var(--ink-soft); margin: 0; }
+    .features .card:nth-child(6n+1) { --c: var(--red); }
+    .features .card:nth-child(6n+2) { --c: var(--accent); }
+    .features .card:nth-child(6n+3) { --c: var(--lawn); }
+    .features .card:nth-child(6n+4) { --c: var(--lane); }
+    .features .card:nth-child(6n+5) { --c: var(--go); }
+    .features .card:nth-child(6n+6) { --c: var(--sky); }
 
-    .gallery-band { background: var(--paper); border-top: var(--edge); border-bottom: var(--edge); }
-    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(200px, 22vw, 240px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
-      padding: 10px var(--gutter) 30px; margin: 30px calc(var(--gutter) * -1) 0; scrollbar-width: thin; }
-    .gallery figure { margin: 0; scroll-snap-align: start; }
-    .gallery figcaption { margin-top: 16px; font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
-    .scroll-hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
-
-    .places { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 18px 0 0; list-style: none; }
-    .places li { background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.92rem; }
+    /* Places read like a directory listing. */
+    .places { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 20px 0 0; list-style: none; }
+    .places li { background: var(--term); border: 1px solid var(--line-hi); border-radius: 4px; padding: 6px 12px; font-weight: 700; font-size: 0.86rem; color: var(--fg); }
+    .places li::before { content: "▸ "; content: "▸ " / ""; color: var(--accent); }
     .places span { color: var(--muted); font-weight: 600; }
 
-    .fair { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; align-items: start; }
-    .fair ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-    .fair li { background: var(--paper); border: var(--edge); border-radius: 14px; padding: 14px 16px 14px 54px; position: relative; box-shadow: 0 3px 0 var(--ink); }
-    .fair li::before { content: "✓"; position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--go); color: var(--paper);
-      display: grid; place-items: center; font-weight: 900; border: 2px solid var(--ink); font-size: 0.85rem; }
-
     @media (max-width: 860px) {
-      .hero .wrap, .fair { grid-template-columns: 1fr; }
       .bay { margin-top: 8px; width: min(250px, 70vw); padding: 20px; }
     }
   </style>
 </head>
-<body>
+<body data-app="backingup" data-soon>
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <div class="wrap">
@@ -103,10 +89,11 @@
     <section class="hero">
       <div class="wrap">
         <div>
+          <p class="cmd" aria-hidden="true"><span class="cwd">~/apps</span> $ <span class="run">open backingup</span></p>
           <img class="icon" src="/img/icon-256.png" alt="Backing Up app icon" width="96" height="96">
           <p class="eyebrow">A trailer-backing game for iPhone</p>
           <h1 class="outlined">Backing Up</h1>
-          <p class="lede">Hook up a boat, a camper or a hay wagon and reverse it into spots that leave no room for error. Steer with a real wheel, check your mirrors, and park it perfect.</p>
+          <p class="lede">Hook up a boat, a camper or a hay wagon and reverse it into spots that leave no room for error. Steer with a real wheel, check your mirrors and line it up.</p>
           <div class="cta">
             <!-- Swap for Apple's official "Download on the App Store" badge and the listing URL once the app is live. -->
             <span class="btn stacked" aria-disabled="true">Coming soon<small>to the App Store</small></span>
@@ -128,8 +115,8 @@
     <section class="section">
       <div class="wrap">
         <p class="eyebrow">Why it's fun</p>
-        <h2>Backwards is the whole point</h2>
-        <p class="lede">Anyone can drive forwards. Backing Up is about the other direction: short levels, honest physics, and a perfect park that feels earned.</p>
+        <h2>It all happens in reverse</h2>
+        <p class="lede">Backing Up is about reversing a trailer into a tight spot. The levels are short, the trailers move the way real ones do, and a perfect park takes real skill.</p>
         <div class="features">
           <article class="card">
             <h3>Trailers that act like trailers</h3>
@@ -191,8 +178,8 @@
       <div class="wrap fair">
         <div>
           <p class="eyebrow">Free to play</p>
-          <h2>Fair about ads</h2>
-          <p class="lede">Backing Up is free and every level can be played without paying. Ads keep it that way, and they stay out of your way.</p>
+          <h2>Free, with ads between levels</h2>
+          <p class="lede">Every level is free to play. Ads help pay for that, so they only show up between levels, never while you're driving.</p>
           <p><a href="/privacy/">How ads and privacy work</a></p>
         </div>
         <ul>
@@ -207,18 +194,19 @@
 
   <!-- BEGIN site-footer -->
   <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
     <div class="wrap">
       <div class="foot-studio">
         <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
-        <p>Small apps and games by John Westlund.</p>
+        <p>Apps, games and open source software by John Westlund.</p>
         <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
       </div>
       <nav class="foot-col" aria-label="Apps">
         <h2>Apps</h2>
         <ul>
           <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
-          <li hidden><a href="https://backingup.xensoft.com/" aria-current="true">Backing Up</a></li>
-          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://backingup.xensoft.com/" aria-current="true">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Backing Up site">

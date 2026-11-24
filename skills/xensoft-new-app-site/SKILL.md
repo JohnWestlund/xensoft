@@ -44,7 +44,9 @@ Then, in `~/git/hub/xensoft`:
   shared boilerplate, change the facts and the Effective date) and the support FAQ. Keep the page structure,
   class names, the skip link and the marker comments. Leave the "Coming soon" App Store button until release.
 - Replace the old app's palette in the home page `<style>` with the new app's own custom properties; keep the
-  shared tokens for text, cards and outlines (`DESIGN.md`, "Each app's own look").
+  shared tokens for text, cards and outlines (`DESIGN.md`, "Each app's own look"). Set `<body data-app="<site>">`
+  on all three pages and add the app's `body[data-app="<site>"]` line (accent, link, tint, status-line path) to
+  `sites/shared/site.css`; change the hero's `.cmd` line to `open <site>`.
 - Remove anything that doesn't apply (an `app-ads.txt` for an app without ads; sections about the old app's
   features).
 - Add `{ "site": "<site>", "name": "<short name>", "released": false }` to `apps.json`.

@@ -29,71 +29,41 @@
    "image": "https://moonbubble.xensoft.com/img/icon-512.png", "url": "https://moonbubble.xensoft.com/"}
   </script>
   <style>
-    /* Moonbubble's own colors from the app: night indigo, moon gold, lavender bubbles. The shared tokens stay for
-       text, buttons and cards. */
-    :root { --night: #2a2466; --night-light: #4a3f9a; --night-deep: #110e33; --moon: #ffd27a; --moon-light: #fff1c4; --lilac: #c9b8ff; --sea: #2f8fb8; --blush: #f2a6c4; --leaf: #3fbf8f; }
-    .bar .brand img { border-radius: 9px; }
+    /* Moonbubble's own colors from the app: night indigo, moon gold, lavender bubbles, lightened for the dark
+       terminal. The shared hero, cards and gallery come from site.css; data-app="moonbubble" on <body> sets the
+       moon-gold prompt. */
+    :root { --night: #2a2466; --night-light: #4a3f9a; --night-deep: #110e33; --moon: #ffd27a; --moon-light: #fff1c4;
+      --lilac: #c9b8ff; --violet: #a99cff; --sea: #5cc2ec; --blush: #f5a9c8; --leaf: #5fd8a8; }
 
-    /* Hero: the night sky with soft bubbles, like the app's menu. */
-    .hero { background: radial-gradient(120% 85% at 50% 0%, var(--night-light), var(--night) 55%, var(--night-deep)); color: #ece8ff; position: relative; overflow: hidden; border-bottom: var(--edge); }
-    .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
-      background:
-        radial-gradient(circle at 12% 22%, rgba(255,255,255,0.9) 0 1.5px, transparent 2.5px),
-        radial-gradient(circle at 78% 14%, rgba(255,255,255,0.8) 0 1.2px, transparent 2px),
-        radial-gradient(circle at 64% 70%, rgba(255,255,255,0.7) 0 1.2px, transparent 2px),
-        radial-gradient(circle at 30% 82%, rgba(255,255,255,0.8) 0 1.5px, transparent 2.5px),
-        radial-gradient(circle at 92% 58%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
-        radial-gradient(circle at 46% 36%, rgba(255,255,255,0.6) 0 1px, transparent 2px); }
-    .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 84px); padding-bottom: clamp(48px, 8vw, 96px); }
-    .hero .icon { width: 96px; height: 96px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: var(--lift); margin-bottom: 22px; }
-    .hero .eyebrow { color: var(--lilac); }
-    .hero h1 { color: var(--moon-light); text-shadow: 0 2px 0 #6b4a12, 0 4px 0 #3a2a0a, 0 10px 18px rgba(0, 0, 0, 0.35); margin-bottom: 0.25em; }
-    .hero .lede { color: #e4e0fb; }
-    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
-    .cta .btn { background: var(--moon); }
-    .cta .btn.secondary { background: var(--night-light); color: var(--paper); }
-    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding: 0; list-style: none; }
-    .stats li { background: rgba(8, 6, 30, 0.38); border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 0.95rem; }
-    .stats b { font: 1.35rem/1 var(--display); margin-right: 4px; color: var(--moon); }
-    .hero .phone { justify-self: center; width: min(280px, 72vw); transform: rotate(3deg); }
+    /* Hero: the night sky with soft stars, like the app's menu, under the scanlines. */
+    .hero { background:
+      var(--scan),
+      radial-gradient(circle at 12% 22%, rgba(255,255,255,0.55) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 78% 14%, rgba(255,255,255,0.5) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 64% 70%, rgba(255,255,255,0.4) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 30% 82%, rgba(255,255,255,0.5) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 92% 58%, rgba(255,255,255,0.4) 0 1px, transparent 2px),
+      radial-gradient(circle at 46% 36%, rgba(255,255,255,0.35) 0 1px, transparent 2px),
+      radial-gradient(circle at 86% 30%, rgba(255, 210, 122, 0.18) 0 70px, transparent 160px),
+      radial-gradient(120% 85% at 50% 0%, var(--night-light), var(--night) 50%, var(--night-deep) 80%, var(--bg)); }
+    .hero h1 { color: var(--moon-light); text-shadow: 3px 3px 0 #3a2a0a, 6px 6px 0 var(--black), 0 0 34px var(--glow); }
+    .hero .eyebrow::before { color: var(--lilac); }
 
     /* Screens from the iPhone 17 Pro Max: the menu is portrait, scenes run in landscape. */
     .phone { aspect-ratio: 1320 / 2868; border-radius: 34px; }
     .phone.wide { aspect-ratio: 2868 / 1320; }
+    .gallery { grid-auto-columns: clamp(260px, 40vw, 460px); }
+    .gallery .phone { border-width: 7px; border-radius: 26px; }
 
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 36px; }
-    .features .card { border-top-width: 10px; }
-    .features .card:nth-child(6n+1) { border-top-color: var(--night-light); }
-    .features .card:nth-child(6n+2) { border-top-color: var(--moon); }
-    .features .card:nth-child(6n+3) { border-top-color: var(--sea); }
-    .features .card:nth-child(6n+4) { border-top-color: var(--blush); }
-    .features .card:nth-child(6n+5) { border-top-color: var(--leaf); }
-    .features .card:nth-child(6n+6) { border-top-color: var(--lilac); }
-    .features p { color: var(--ink-soft); margin: 0; }
-
-    .gallery-band { background: var(--paper); border-top: var(--edge); border-bottom: var(--edge); }
-    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(280px, 40vw, 460px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
-      padding: 10px var(--gutter) 30px; margin: 30px calc(var(--gutter) * -1) 0; scrollbar-width: thin; }
-    .gallery figure { margin: 0; scroll-snap-align: start; }
-    .gallery .phone { border-width: 8px; border-radius: 28px; }
-    .gallery figcaption { margin-top: 16px; font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
-    .gallery figcaption span { display: block; font-weight: 400; color: var(--muted); }
-    .scroll-hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
-
-    .fair { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; align-items: start; }
-    .fair ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-    .fair li { background: var(--paper); border: var(--edge); border-radius: 14px; padding: 14px 16px 14px 54px; position: relative; box-shadow: 0 3px 0 var(--ink); }
-    .fair li::before { content: "✓"; position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--night-light); color: var(--paper);
-      display: grid; place-items: center; font-weight: 900; border: 2px solid var(--ink); font-size: 0.85rem; }
-    .notice { color: var(--muted); font-size: 0.9rem; max-width: 46em; }
-
-    @media (max-width: 860px) {
-      .hero .wrap, .fair { grid-template-columns: 1fr; }
-      .hero .phone { margin-top: 8px; width: min(240px, 66vw); }
-    }
+    .features .card:nth-child(6n+1) { --c: var(--violet); }
+    .features .card:nth-child(6n+2) { --c: var(--moon); }
+    .features .card:nth-child(6n+3) { --c: var(--sea); }
+    .features .card:nth-child(6n+4) { --c: var(--blush); }
+    .features .card:nth-child(6n+5) { --c: var(--leaf); }
+    .features .card:nth-child(6n+6) { --c: var(--lilac); }
   </style>
 </head>
-<body>
+<body data-app="moonbubble">
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <div class="wrap">
@@ -114,6 +84,7 @@
     <section class="hero">
       <div class="wrap">
         <div>
+          <p class="cmd" aria-hidden="true"><span class="cwd">~/apps</span> $ <span class="run">open moonbubble</span></p>
           <img class="icon" src="/img/icon-256.png" alt="Moonbubble app icon" width="96" height="96">
           <p class="eyebrow">Bedtime for iPhone and iPad</p>
           <h1>Moonbubble Lullabies</h1>
@@ -136,8 +107,8 @@
     <section class="section">
       <div class="wrap">
         <p class="eyebrow">Why use it</p>
-        <h2>Calm on the screen, quiet in the room</h2>
-        <p class="lede">Moonbubble is made for a parent to set up and a child to fall asleep to. Everything moves slowly, nothing flashes, and the app looks after the screen, the sound and the exit so you don't have to.</p>
+        <h2>Built for bedtime</h2>
+        <p class="lede">You set it up, and your child falls asleep to it. Everything moves slowly and nothing flashes, and the app takes care of the screen, the sound and the exit so you don't have to.</p>
         <div class="features">
           <article class="card">
             <h3>Slow, gentle scenes</h3>
@@ -170,7 +141,7 @@
     <section class="section gallery-band" id="gallery" aria-labelledby="gallery-title">
       <div class="wrap">
         <p class="eyebrow">Scenes</p>
-        <h2 id="gallery-title">Six little worlds to drift off to</h2>
+        <h2 id="gallery-title">Six scenes to fall asleep to</h2>
         <p class="scroll-hint">Swipe or scroll sideways for more.</p>
         <div class="gallery" tabindex="0" aria-label="Scenes">
           <figure><div class="phone wide"><img src="/img/shots/fish-tank.webp" alt="Fish Tank: friendly fish swimming over coral and sand" width="1000" height="460" loading="lazy"></div><figcaption>Fish Tank<span>Free</span></figcaption></figure>
@@ -206,18 +177,19 @@
 
   <!-- BEGIN site-footer -->
   <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
     <div class="wrap">
       <div class="foot-studio">
         <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
-        <p>Small apps and games by John Westlund.</p>
+        <p>Apps, games and open source software by John Westlund.</p>
         <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
       </div>
       <nav class="foot-col" aria-label="Apps">
         <h2>Apps</h2>
         <ul>
           <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
-          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
-          <li hidden><a href="https://moonbubble.xensoft.com/" aria-current="true">Moonbubble</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/" aria-current="true">Moonbubble</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Moonbubble site">

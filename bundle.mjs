@@ -167,7 +167,9 @@ const kitURL = artifactURL || "this kit's claude.ai link";
 const brief = `Use the Xensoft site kit at ${kitURL} as the starting point for website work. `
   + `Read it with the Artifact tool (action "read"), list its files (scope "files"), and fetch every path under src/ `
   + `with one read call ("paths"); that folder is the xensoft repository: sites/ holds the pages and assets, `
-  + `README.md the hosting guide. Preview with "node serve.mjs" (http://localhost:8080 and http://<site>.localhost:8080). `
+  + `README.md the hosting guide, DESIGN.md the design rules to follow. The top mark and footer of every page are `
+  + `generated: edit templates/ or apps.json and run "node stamp.mjs", never the marked regions; check with `
+  + `"node stamp.mjs --check" and "node check-links.mjs". Preview with "node serve.mjs" (http://localhost:8080 and http://<site>.localhost:8080). `
   + `To publish changes back to the kit, run "node bundle.mjs <outDir> --url ${kitURL}" and publish <outDir>/index.html `
   + `to that URL with root <outDir> and the files listed in <outDir>/files.json.`;
 

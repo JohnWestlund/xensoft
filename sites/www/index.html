@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Xensoft · Apps and games by John Westlund</title>
-  <meta name="description" content="Small, carefully made apps and games for iPhone and iPad by John Westlund.">
+  <meta name="description" content="Small, carefully made apps and games for iPhone and iPad by John Westlund. No accounts, fair about ads, private by default.">
   <link rel="canonical" href="https://xensoft.com/">
   <meta name="theme-color" content="#f4ead7">
   <link rel="icon" type="image/png" href="/img/favicon.png">
@@ -13,13 +13,29 @@
   <meta property="og:title" content="Xensoft · Apps and games by John Westlund">
   <meta property="og:description" content="Small, carefully made apps and games for iPhone and iPad.">
   <meta property="og:url" content="https://xensoft.com/">
-  <meta property="og:image" content="https://deckhand.xensoft.com/img/og.jpg">
+  <meta property="og:image" content="https://xensoft.com/img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/shared/site.css">
   <style>
-    .brand .mark { width: 34px; height: 34px; border-radius: 9px; border: 0; }
-    .intro { padding-top: clamp(48px, 9vw, 104px); padding-bottom: clamp(28px, 5vw, 48px); }
-    .intro h1 { max-width: 13em; }
-    .intro h1 em { font-style: normal; color: var(--water); }
+    /* The studio frame stays neutral (sand, ink, the mark's yellow); each app card carries its own --accent. */
+    .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center; padding-top: clamp(40px, 8vw, 96px); padding-bottom: clamp(32px, 6vw, 64px); }
+    .intro h1 { max-width: 12em; }
+    .intro h1 em { font-style: normal; background: linear-gradient(transparent 64%, var(--yellow) 64%, var(--yellow) 92%, transparent 92%); padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .intro .lede { margin-bottom: 26px; }
+    .intro .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .big-mark { width: clamp(120px, 22vw, 220px); height: auto; transform: rotate(-5deg); filter: drop-shadow(8px 10px 0 rgba(11, 22, 36, 0.22)); }
+
+    .principles { list-style: none; margin: 0 0 clamp(56px, 9vw, 88px); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; }
+    .principles li { display: grid; grid-template-columns: 48px 1fr; gap: 4px 14px; align-items: start; background: var(--paper); border: 2px solid var(--sand-deep); border-radius: var(--radius); padding: 18px 20px; }
+    .principles .ico { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; background: var(--ink); color: var(--yellow); display: grid; place-items: center; }
+    .principles .ico svg { width: 26px; height: 26px; }
+    .principles h2 { font-size: 1.3rem; margin: 2px 0 0; }
+    .principles p { margin: 0; color: var(--ink-soft); font-size: 0.97rem; }
+
+    .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 22px; }
+    .head h2 { margin: 0; }
+    .head p { margin: 0; color: var(--muted); }
+    .apps-section { scroll-margin-top: 72px; }
     .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; padding: 0; margin: 0 0 clamp(56px, 9vw, 96px); list-style: none; }
     .app { display: flex; flex-direction: column; gap: 16px; padding: 0; overflow: hidden; }
     .app .art { display: block; aspect-ratio: 1200 / 630; background: var(--accent); border-bottom: var(--edge); }
@@ -30,23 +46,40 @@
     .app h2 { font-size: 1.8rem; margin: 0; }
     .app p { margin: 0; color: var(--ink-soft); }
     .app .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .app .chip { background: var(--accent); }
     .app .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
     .app .links .btn { font-size: 1rem; padding: 11px 16px 10px; }
     .app .links a:not(.btn) { align-self: center; font-weight: 600; font-size: 0.95rem; }
     .soon { background: transparent; box-shadow: none; border: 2.5px dashed var(--ink-soft); display: grid; place-items: center; text-align: center; padding: 36px 24px; min-height: 280px; }
     .soon .mark { font: 3rem/1 var(--display); color: var(--sand-deep); -webkit-text-stroke: 2px var(--ink-soft); }
-    .about { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; padding-bottom: clamp(56px, 9vw, 96px); }
-    .about h2 { font-size: 1.5rem; }
+
+    .about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; padding-bottom: clamp(56px, 9vw, 96px); }
+    .about section { scroll-margin-top: 72px; }
+    .about h2 { font-size: 1.7rem; }
     .about p { color: var(--ink-soft); }
+    .about .card p:last-child { margin-bottom: 0; }
+    .contact { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .contact h2 { color: var(--paper); }
+    .contact p { color: #d5dce2; }
+    .contact .btn { margin: 4px 0 18px; overflow-wrap: anywhere; }
+    .contact a:not(.btn) { color: var(--yellow); }
+    @media (max-width: 760px) {
+      .intro { grid-template-columns: 1fr; }
+      .intro .big-mark { order: -1; width: 96px; }
+      .about { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <div class="wrap">
-      <a class="brand" href="/"><img class="mark" src="/img/mark-256.png" alt="" width="34" height="34">Xensoft</a>
+      <!-- BEGIN site-mark -->
+      <a class="brand" href="/"><img class="mark" src="/shared/img/xensoft-mark-96.png" alt="" width="34" height="34">Xensoft</a>
+      <!-- END site-mark -->
       <nav class="nav" aria-label="Site">
         <a href="#apps">Apps</a>
+        <a href="#about">About</a>
         <a href="#contact">Contact</a>
       </nav>
     </div>
@@ -54,97 +87,146 @@
 
   <main id="main">
     <section class="intro wrap">
-      <p class="eyebrow">Xensoft · John Westlund, independent developer</p>
-      <h1>Small apps and games, <em>made with care.</em></h1>
-      <p class="lede">I make focused apps for iPhone and iPad: no accounts, no clutter, and fair about ads. Each app has its own site with support and a privacy policy.</p>
+      <div>
+        <p class="eyebrow">Xensoft · John Westlund, independent developer</p>
+        <h1>Small apps and games, <em>made with care.</em></h1>
+        <p class="lede">Focused apps for iPhone and iPad. No accounts, no clutter, and fair about ads. Each app has its own site with support and a privacy policy.</p>
+        <div class="actions">
+          <a class="btn" href="#apps">See the apps</a>
+          <a class="btn quiet" href="#contact">Get in touch</a>
+        </div>
+      </div>
+      <img class="big-mark" src="/shared/img/xensoft-mark.png" alt="" width="256" height="256">
     </section>
 
     <div class="wrap">
-      <!-- One <li class="card app"> per app. Each app lives on its own subdomain (<name>.xensoft.com), served from
-           sites/<name>/ by the same CloudFront distribution: add the folder, then a card here. -->
-      <ul class="apps" id="apps" aria-label="Apps">
-        <li class="card app" style="--accent: #0e3a5c">
-          <a class="art" href="https://deckhand.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/deckhand-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
-          <div class="body">
-            <header>
-              <img src="/img/deckhand-icon.png" alt="" width="60" height="60">
-              <h2>Deckhand</h2>
-            </header>
-            <p>Event cards for your board game night. Flip a card instead of rolling the dice, with every event explained and the barbarians tracked for you.</p>
-            <div class="chips"><span class="chip">iPhone</span><span class="chip">iPad</span><span class="chip">Board game companion</span><span class="chip">Free</span></div>
-            <div class="links">
-              <a class="btn" href="https://deckhand.xensoft.com/">Visit site</a>
-              <a href="https://deckhand.xensoft.com/support/">Support</a>
-              <a href="https://deckhand.xensoft.com/privacy/">Privacy</a>
-            </div>
-          </div>
+      <ul class="principles" aria-label="How the apps are made">
+        <li>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 3l18 18"/></svg></span>
+          <h2>No accounts</h2>
+          <p>No sign-ups and no logins. Open the app and start.</p>
         </li>
-        <!-- Unreleased apps keep their card here with the hidden attribute: remove it (and the footer link's) on
-             release day, and take the folder out of unreleased so deploy.sh uploads its site. -->
-        <li class="card app" style="--accent: #2a86a8" hidden>
-          <a class="art" href="https://backingup.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/backingup-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
-          <div class="body">
-            <header>
-              <img src="/img/backingup-icon.png" alt="" width="60" height="60">
-              <h2>Backing Up</h2>
-            </header>
-            <p>A trailer-backing game. Reverse boats, campers and hay wagons into spots with no room for error.</p>
-            <div class="chips"><span class="chip">iPhone</span><span class="chip">Game</span><span class="chip">Free</span></div>
-            <div class="links">
-              <a class="btn" href="https://backingup.xensoft.com/">Visit site</a>
-              <a href="https://backingup.xensoft.com/support/">Support</a>
-              <a href="https://backingup.xensoft.com/privacy/">Privacy</a>
-            </div>
-          </div>
+        <li>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2.5 2.5L22 14"/></svg></span>
+          <h2>Fair about ads</h2>
+          <p>Some apps show ads to stay free and ask for consent first. Some have none at all.</p>
         </li>
-        <li class="card app" style="--accent: #2a2466" hidden>
-          <a class="art" href="https://moonbubble.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/moonbubble-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
-          <div class="body">
-            <header>
-              <img src="/img/moonbubble-icon.png" alt="" width="60" height="60">
-              <h2>Moonbubble</h2>
-            </header>
-            <p>A calm bedtime screen for little ones. Gentle scenes and seamless lullabies that fade to black on a timer, with a remote on your own phone.</p>
-            <div class="chips"><span class="chip">iPhone</span><span class="chip">iPad</span><span class="chip">Bedtime</span><span class="chip">No ads</span></div>
-            <div class="links">
-              <a class="btn" href="https://moonbubble.xensoft.com/">Visit site</a>
-              <a href="https://moonbubble.xensoft.com/support/">Support</a>
-              <a href="https://moonbubble.xensoft.com/privacy/">Privacy</a>
-            </div>
-          </div>
-        </li>
-        <li class="card soon">
-          <div>
-            <p class="mark" aria-hidden="true">?</p>
-            <h2>Next app</h2>
-            <p>Something new is pulling out of the garage. Check back soon.</p>
-          </div>
+        <li>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg></span>
+          <h2>Private by default</h2>
+          <p>Each app's privacy policy says exactly what it collects. This site sets no cookies.</p>
         </li>
       </ul>
+
+      <section class="apps-section" id="apps" aria-labelledby="apps-title">
+        <div class="head">
+          <h2 id="apps-title">The apps</h2>
+          <p>Tap one for screenshots, support and its privacy policy.</p>
+        </div>
+        <ul class="apps" aria-labelledby="apps-title">
+          <li class="card app" style="--accent: #0e3a5c">
+            <a class="art" href="https://deckhand.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/deckhand-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
+            <div class="body">
+              <header>
+                <img src="/img/deckhand-icon.png" alt="" width="60" height="60">
+                <h2>Deckhand</h2>
+              </header>
+              <p>Event cards for your board game night. Flip a card instead of rolling the dice, with every event explained and the barbarians tracked for you.</p>
+              <div class="chips"><span class="chip">iPhone</span><span class="chip">iPad</span><span class="chip">Board game companion</span><span class="chip">Free</span></div>
+              <div class="links">
+                <a class="btn" href="https://deckhand.xensoft.com/">Visit site</a>
+                <a href="https://deckhand.xensoft.com/support/">Support</a>
+                <a href="https://deckhand.xensoft.com/privacy/">Privacy</a>
+              </div>
+            </div>
+          </li>
+          <!-- One card per app in apps.json, in the same order. node stamp.mjs sets hidden on the cards of apps that
+               aren't "released" yet; don't add or remove hidden by hand. -->
+          <li class="card app" style="--accent: #2a86a8" hidden>
+            <a class="art" href="https://backingup.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/backingup-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
+            <div class="body">
+              <header>
+                <img src="/img/backingup-icon.png" alt="" width="60" height="60">
+                <h2>Backing Up</h2>
+              </header>
+              <p>A trailer-backing game. Reverse boats, campers and hay wagons into spots with no room for error.</p>
+              <div class="chips"><span class="chip">iPhone</span><span class="chip">Game</span><span class="chip">Free</span></div>
+              <div class="links">
+                <a class="btn" href="https://backingup.xensoft.com/">Visit site</a>
+                <a href="https://backingup.xensoft.com/support/">Support</a>
+                <a href="https://backingup.xensoft.com/privacy/">Privacy</a>
+              </div>
+            </div>
+          </li>
+          <li class="card app" style="--accent: #2a2466" hidden>
+            <a class="art" href="https://moonbubble.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/moonbubble-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
+            <div class="body">
+              <header>
+                <img src="/img/moonbubble-icon.png" alt="" width="60" height="60">
+                <h2>Moonbubble</h2>
+              </header>
+              <p>A calm bedtime screen for little ones. Gentle scenes and seamless lullabies that fade to black on a timer, with a remote on your own phone.</p>
+              <div class="chips"><span class="chip">iPhone</span><span class="chip">iPad</span><span class="chip">Bedtime</span><span class="chip">No ads</span></div>
+              <div class="links">
+                <a class="btn" href="https://moonbubble.xensoft.com/">Visit site</a>
+                <a href="https://moonbubble.xensoft.com/support/">Support</a>
+                <a href="https://moonbubble.xensoft.com/privacy/">Privacy</a>
+              </div>
+            </div>
+          </li>
+          <li class="card soon">
+            <div>
+              <p class="mark" aria-hidden="true">?</p>
+              <h2>Next app</h2>
+              <p>Something new is pulling out of the garage. Check back soon.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
     </div>
 
-    <section class="wrap about" id="contact">
-      <div>
-        <h2>Contact</h2>
-        <p>Questions, bug reports or ideas: <a href="mailto:support@westlund.us">support@westlund.us</a>. For help with a specific app, its support page is the fastest route.</p>
-      </div>
-      <div>
-        <h2>Privacy</h2>
-        <p>Every app has its own privacy policy that says exactly what it collects. None of them have accounts, and this site uses no cookies or analytics.</p>
-      </div>
-    </section>
+    <div class="wrap about">
+      <section class="card" id="about" aria-labelledby="about-title">
+        <h2 id="about-title">About</h2>
+        <p>Xensoft is the name John Westlund publishes his apps under. Every app here is designed, built and supported by one person, so the address on each support page reaches the developer who wrote the code.</p>
+        <p>The apps are small on purpose: each does one thing, works without an account and keeps what it knows on your device wherever it can.</p>
+      </section>
+      <section class="card contact" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact</h2>
+        <p>Questions, bug reports or ideas:</p>
+        <a class="btn" href="mailto:support@westlund.us">support@westlund.us</a>
+        <p>For help with a specific app, its support page is the fastest route. This site's own <a href="/privacy/">privacy notice</a> is short: there's nothing to track.</p>
+      </section>
+    </div>
   </main>
 
+  <!-- BEGIN site-footer -->
   <footer class="foot">
     <div class="wrap">
-      <nav aria-label="Footer">
-        <a href="https://deckhand.xensoft.com/">Deckhand</a>
-        <a href="https://backingup.xensoft.com/" hidden>Backing Up</a>
-        <a href="https://moonbubble.xensoft.com/" hidden>Moonbubble</a>
-        <a href="mailto:support@westlund.us">support@westlund.us</a>
+      <div class="foot-studio">
+        <a class="foot-brand" href="/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Small apps and games by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="xensoft.com">
+        <h2>xensoft.com</h2>
+        <ul>
+          <li><a href="/#apps">Apps</a></li>
+          <li><a href="/#contact">Contact</a></li>
+          <li><a href="/privacy/">Privacy</a></li>
+        </ul>
       </nav>
       <p class="fine">© 2026 John Westlund</p>
     </div>
   </footer>
+  <!-- END site-footer -->
 </body>
 </html>

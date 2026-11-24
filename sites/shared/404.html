@@ -7,12 +7,19 @@
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/shared/site.css">
   <style>
-    main { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 40px 16px; }
+    main { min-height: calc(100vh - 62px); display: grid; place-items: center; text-align: center; padding: 40px 16px; }
     .bay { display: inline-block; padding: 18px 30px; border: 6px dashed var(--ink-soft); border-radius: 22px; margin-bottom: 26px; }
     .bay span { font: clamp(4rem, 16vw, 7rem)/1 var(--display); }
   </style>
 </head>
 <body>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="brand" href="https://xensoft.com/"><img class="mark" src="/shared/img/xensoft-mark-96.png" alt="" width="34" height="34">Xensoft</a>
+      <!-- END site-mark -->
+    </div>
+  </header>
   <main>
     <div>
       <div class="bay" aria-hidden="true"><span class="outlined">404</span></div>
@@ -21,5 +28,25 @@
       <p><a class="btn" href="/">Back to the start</a></p>
     </div>
   </main>
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Small apps and games by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li hidden><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li hidden><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
 </body>
 </html>

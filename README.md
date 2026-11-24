@@ -7,7 +7,8 @@ commands below from the repository root. Node is the only tool needed (no depend
 
 | URL | Folder | What |
 |---|---|---|
-| `https://xensoft.com/` | `sites/www/` | Main page: every released app, contact. `www.xensoft.com` redirects here. |
+| `https://xensoft.com/` | `sites/www/` | Main page: every released app, how they're made, about, contact. `www.xensoft.com` redirects here. |
+| `https://xensoft.com/privacy/` | `sites/www/privacy/` | Privacy notice for the website itself (no cookies, analytics or forms); each app keeps its own policy |
 | `https://deckhand.xensoft.com/` | `sites/deckhand/` | Deckhand showcase (the first app to launch) |
 | `https://deckhand.xensoft.com/privacy/` | `sites/deckhand/privacy/` | Deckhand privacy policy (App Store, AdMob consent message) |
 | `https://deckhand.xensoft.com/support/` | `sites/deckhand/support/` | Deckhand support page and FAQ (App Store Support URL) |
@@ -18,12 +19,56 @@ commands below from the repository root. Node is the only tool needed (no depend
 | `https://moonbubble.xensoft.com/privacy/` | `sites/moonbubble/privacy/` | Privacy policy (App Store; the app collects no data) |
 | `https://moonbubble.xensoft.com/support/` | `sites/moonbubble/support/` | Support page and FAQ (App Store Support URL) |
 | `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host whose app uses AdMob |
-| `/shared/…` on every host | `sites/shared/` | `site.css`, the Lilita One font (OFL), the 404 page |
+| `/shared/…` on every host | `sites/shared/` | `site.css`, the Lilita One font (OFL), the Xensoft mark (`img/`), the 404 page |
 
 A CloudFront Function (in `infra/site.yaml`) routes `<name>.xensoft.com/<path>` to `<name>/<path>` in the bucket,
 adds `index.html` to directory URLs and redirects `/privacy` to `/privacy/`. The certificate covers
 `xensoft.com` and `*.xensoft.com`, and DNS has a wildcard record, so **a new app needs no AWS changes**: add a
 folder and deploy.
+
+## Shared header and footer
+
+Every page carries the same way back to the studio and the same footer, stamped from one template so the sites
+can't drift apart:
+
+- **Top bar.** On an app site: `[X] / [icon] App name`, where the Xensoft mark goes to `https://xensoft.com/` and
+  the app's icon and name go to the app's own home. On xensoft.com and the 404 page, the bar starts with the
+  Xensoft brand. On phones (≤480px) an app's name leaves the bar; the icon stays.
+- **Footer.** Three columns on the ink band: Xensoft (mark, one line, the support address); Apps (every app in
+  `apps.json`, unreleased ones `hidden`); and this site's own links (an app's Home, Support and Privacy policy, or
+  xensoft.com's Apps, Contact and Privacy). The © line runs underneath.
+
+The pages stay plain HTML. `node stamp.mjs` rewrites what sits between `<!-- BEGIN site-mark -->` /
+`<!-- END site-mark -->` and `<!-- BEGIN site-footer -->` / `<!-- END site-footer -->` in every page, from
+`templates/` and `apps.json`. It also sets `hidden` on each main-page card from `apps.json`. Never hand-edit
+inside the markers: change the template or `apps.json` and stamp again. `node stamp.mjs --check` changes nothing
+and fails if any page is out of date, an app folder is missing from `apps.json` (or the other way round), a page
+loads anything from another site, or a page misses the shared stylesheet; run it before every deploy, with
+`node check-links.mjs`.
+
+`apps.json` is the app list, in footer order: `{ "site": "<folder>", "name": "<short name>", "released": false }`.
+`released` controls what visitors see (footer links, the main-page card); `unreleased` controls what `deploy.sh`
+uploads. They differ while an app is in App Review: live pages, hidden card.
+
+The design rules every page follows (tokens, type, components, voice) are in `DESIGN.md`.
+
+## Skills for other projects
+
+Sessions working in an app's repository change the website through two Claude Code skills kept in `skills/`
+and linked into `~/.claude/skills/` (so every project on this machine has them):
+
+- `xensoft-site`: any change to an existing site (privacy policy, support FAQ, screenshots, release day, the
+  main page, the shared footer or styles), with the rules from `DESIGN.md` and the checks below.
+- `xensoft-new-app-site`: a new app's site from its repository's facts, icon and screenshots.
+
+On another machine, link them again:
+
+```bash
+mkdir -p ~/.claude/skills && ln -s ~/git/hub/xensoft/skills/* ~/.claude/skills/
+```
+
+Checks every change runs: `node stamp.mjs --check` (stamped regions, `apps.json`, page rules) and
+`node check-links.mjs` (every page and link through the local router).
 
 ## Preview locally
 
@@ -87,18 +132,26 @@ which this setup leaves alone.
 
 ## Updating
 
-Edit files under `sites/`, preview, then run `./deploy.sh` (or `./deploy.sh --dry-run` first). It syncs
+Edit files under `sites/`, run `node stamp.mjs`, preview, check with `node stamp.mjs --check`, then run
+`./deploy.sh` (or `./deploy.sh --dry-run` first). It syncs
 the folder (deleting removed files) and invalidates the cache. Pages refresh within minutes.
 
 ## Adding another app
 
 1. Copy `sites/deckhand/` to `sites/<name>/` (lowercase letters, digits, hyphens), then replace the pages,
-   images and icon. Keep `app-ads.txt` if the app uses AdMob.
-2. Add a card for it in `sites/www/index.html` (the comment above the list shows where).
-3. Not launching yet? Add `<name>` to `unreleased` and give its card and footer link the `hidden`
-   attribute. The kit and the local preview still show it; `deploy.sh` doesn't upload it.
-4. Run `./deploy.sh`. `https://<name>.xensoft.com/` works at once, with no DNS, certificate or CloudFront
+   images and icon. Keep `app-ads.txt` if the app uses AdMob. Keep the marker comments in each page's header
+   and footer; `stamp.mjs` fills them.
+2. Add `{ "site": "<name>", "name": "<App name>", "released": false }` to `apps.json`.
+3. Add a card for it in `sites/www/index.html` (the comment above the list shows where), with its banner and
+   icon in `sites/www/img/` and its own `--accent`.
+4. Not launching yet? Add `<name>` to `unreleased`. The kit and the local preview still show it; `deploy.sh`
+   doesn't upload it.
+5. Run `node stamp.mjs` (every footer gains the app, hidden until release), then `node stamp.mjs --check`.
+6. Run `./deploy.sh`. `https://<name>.xensoft.com/` works at once, with no DNS, certificate or CloudFront
    change.
+
+Other projects can do all of this with the `xensoft-new-app-site` skill, and smaller changes with
+`xensoft-site` (both in `skills/`; see "Skills for other projects").
 
 Deckhand's images (icons, share image, screens, its card art) are generated from the Deckhand repository:
 `.venv/bin/python tools/assets/web/site_images.py ~/git/hub/xensoft/sites`, run in `~/git/hub/CED`.
@@ -107,8 +160,8 @@ Deckhand's images (icons, share image, screens, its card art) are generated from
 
 1. **Before App Review:** take its name out of `unreleased` and run `./deploy.sh`. Reviewers open the
    privacy and support URLs, so they must be live. The main page still hides the card.
-2. **On release day:** remove the `hidden` attribute from its card and footer link in `sites/www/index.html`,
-   swap its "Coming soon" button for the App Store badge, and deploy again.
+2. **On release day:** set `"released": true` in `apps.json` and run `node stamp.mjs` (it unhides the card and
+   every footer link), swap its "Coming soon" button for the App Store badge, and deploy again.
 
 Backing Up and Moonbubble are unreleased today.
 

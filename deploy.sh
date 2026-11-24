@@ -19,14 +19,24 @@ bucket="$(output BucketName)"
 distribution="$(output DistributionId)"
 echo "Stack $stack: bucket $bucket, distribution $distribution"
 
+# Unreleased apps' sites (web/unreleased) stay off the bucket. The excludes go last on each sync, because the AWS
+# CLI applies the last filter that matches. An excluded folder that was uploaded before is not
+# deleted by --delete; remove it with: aws s3 rm --recursive "s3://$bucket/<name>/"
+skip=()
+while read -r name; do
+    case "$name" in ""|"#"*) continue ;; esac
+    skip+=(--exclude "$name/*")
+    echo "Skipping $name (unreleased)"
+done < "$(dirname "$sites")/unreleased"
+
 # ${dry[@]+...}: an empty array is "unbound" to macOS bash 3.2 under set -u.
 common=(--delete --exclude ".DS_Store" --exclude "*/.DS_Store" ${dry[@]+"${dry[@]}"})
 # Pages and text change often: browsers recheck after 5 minutes. Images and fonts: a day.
 aws s3 sync "$sites" "s3://$bucket" "${common[@]}" \
-    --exclude "*" --include "*.html" --include "*.txt" --include "*.css" \
+    --exclude "*" --include "*.html" --include "*.txt" --include "*.css" ${skip[@]+"${skip[@]}"} \
     --cache-control "public, max-age=300"
 aws s3 sync "$sites" "s3://$bucket" "${common[@]}" \
-    --exclude "*.html" --exclude "*.txt" --exclude "*.css" \
+    --exclude "*.html" --exclude "*.txt" --exclude "*.css" ${skip[@]+"${skip[@]}"} \
     --cache-control "public, max-age=86400"
 
 if [ ${#dry[@]} -eq 0 ]; then

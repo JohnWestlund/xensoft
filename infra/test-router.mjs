@@ -19,6 +19,8 @@ const cases = [
   ["backingup.xensoft.com", "/app-ads.txt", "/backingup/app-ads.txt"],
   ["backingup.xensoft.com", "/img/shots/menu.webp", "/backingup/img/shots/menu.webp"],
   ["backingup.xensoft.com", "/shared/site.css", "/shared/site.css"],
+  ["deckhand.xensoft.com", "/", "/deckhand/index.html"],
+  ["deckhand.xensoft.com", "/support", "301 https://deckhand.xensoft.com/support/"],
   ["a.b.xensoft.com", "/", "/www/index.html"],
   ["evilxensoft.com", "/", "/www/index.html"],
   ["", "/", "/www/index.html"],

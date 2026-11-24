@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Deckhand · Event cards for your board game night</title>
+  <meta name="description" content="Put the dice away. Deckhand replaces them with a shuffled deck of 36 event cards and explains every event as it lands. Barbarians, house rules and saved games. Free on iPhone and iPad.">
+  <link rel="canonical" href="https://deckhand.xensoft.com/">
+  <meta name="theme-color" content="#0e3a5c">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <!-- After the App Store listing exists, uncomment and fill in the numeric app ID (Smart App Banner in Safari):
+  <meta name="apple-itunes-app" content="app-id=0000000000"> -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Deckhand">
+  <meta property="og:title" content="Deckhand · Event cards for your board game night">
+  <meta property="og:description" content="Flip a card, not the dice. Every event explained, barbarians tracked, your game saved.">
+  <meta property="og:url" content="https://deckhand.xensoft.com/">
+  <meta property="og:image" content="https://deckhand.xensoft.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/site.css">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Deckhand: Event Cards",
+   "operatingSystem": "iOS 17 or later", "applicationCategory": "GameApplication",
+   "author": {"@type": "Organization", "name": "Xensoft", "url": "https://xensoft.com/"},
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+   "image": "https://deckhand.xensoft.com/img/icon-512.png", "url": "https://deckhand.xensoft.com/"}
+  </script>
+  <style>
+    /* Deckhand's own colors from the app: night ocean, gold lettering, parchment cards (tools/assets/art/palette.py
+       in the Deckhand repo). The shared tokens stay for text, buttons and cards. */
+    :root { --ocean: #0e3a5c; --ocean-light: #1e6a93; --ocean-deep: #06203a; --gold: #e8b44a; --gold-light: #ffe08a; --parchment: #f4e7c8; --foam: #cfe8f2; --brick: #b5472d; --lumber: #2e6b3a; --grain: #e9c24b; --ore: #7c8a99; }
+    .bar .brand img { border-radius: 9px; }
+
+    /* Hero: the night sea with a faint hex lattice, like the app's table. */
+    .hero { background: radial-gradient(120% 80% at 50% 0%, var(--ocean-light), var(--ocean) 55%, var(--ocean-deep)); color: var(--foam); position: relative; overflow: hidden; border-bottom: var(--edge); }
+    .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.09;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='180' viewBox='0 0 104 180'%3E%3Cpath d='M52 0 104 30v60L52 120 0 90V30zM52 120v60M0 30v-30M104 30V0' fill='none' stroke='%23cfe8f2' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 104px 180px; }
+    .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 84px); padding-bottom: clamp(48px, 8vw, 96px); }
+    .hero .icon { width: 96px; height: 96px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: var(--lift); margin-bottom: 22px; }
+    .hero .eyebrow { color: var(--gold-light); }
+    .hero h1 { color: var(--gold); text-shadow: 0 2px 0 #5a3a0e, 0 4px 0 #3a2508, 0 10px 18px rgba(0, 0, 0, 0.35); margin-bottom: 0.25em; }
+    .hero .lede { color: #e6f3f8; }
+    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+    .cta .btn.secondary { background: var(--ocean-light); }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding: 0; list-style: none; }
+    .stats li { background: rgba(3, 15, 30, 0.35); border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 0.95rem; }
+    .stats b { font: 1.35rem/1 var(--display); margin-right: 4px; color: var(--gold-light); }
+    .hero .phone { justify-self: center; width: min(280px, 72vw); transform: rotate(3deg); }
+
+    /* Screens from the iPhone 17 Pro Max captures, so a taller frame than the shared one. */
+    .phone { aspect-ratio: 1320 / 2868; border-radius: 34px; }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 36px; }
+    .features .card { border-top-width: 10px; }
+    .features .card:nth-child(6n+1) { border-top-color: var(--brick); }
+    .features .card:nth-child(6n+2) { border-top-color: var(--ocean-light); }
+    .features .card:nth-child(6n+3) { border-top-color: var(--lumber); }
+    .features .card:nth-child(6n+4) { border-top-color: var(--grain); }
+    .features .card:nth-child(6n+5) { border-top-color: var(--ore); }
+    .features .card:nth-child(6n+6) { border-top-color: var(--gold); }
+    .features p { color: var(--ink-soft); margin: 0; }
+
+    .gallery-band { background: var(--paper); border-top: var(--edge); border-bottom: var(--edge); }
+    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(200px, 22vw, 240px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+      padding: 10px var(--gutter) 30px; margin: 30px calc(var(--gutter) * -1) 0; scrollbar-width: thin; }
+    .gallery figure { margin: 0; scroll-snap-align: start; }
+    .gallery figcaption { margin-top: 16px; font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
+    .scroll-hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+    .fair { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; align-items: start; }
+    .fair ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+    .fair li { background: var(--paper); border: var(--edge); border-radius: 14px; padding: 14px 16px 14px 54px; position: relative; box-shadow: 0 3px 0 var(--ink); }
+    .fair li::before { content: "✓"; position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--lumber); color: var(--paper);
+      display: grid; place-items: center; font-weight: 900; border: 2px solid var(--ink); font-size: 0.85rem; }
+    .notice { color: var(--muted); font-size: 0.9rem; max-width: 46em; }
+
+    @media (max-width: 860px) {
+      .hero .wrap, .fair { grid-template-columns: 1fr; }
+      .hero .phone { margin-top: 8px; width: min(240px, 66vw); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Deckhand</a>
+      <nav class="nav" aria-label="Site">
+        <a href="#gallery">Screens</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <img class="icon" src="/img/icon-256.png" alt="Deckhand app icon" width="96" height="96">
+          <p class="eyebrow">Event cards for iPhone and iPad</p>
+          <h1>Deckhand</h1>
+          <p class="lede">Put the dice away. Deckhand replaces them with a shuffled deck of 36 event cards, one for every roll of two dice, so the numbers even out over the game and every flip brings an event to the table.</p>
+          <div class="cta">
+            <!-- Swap for Apple's official "Download on the App Store" badge and the listing URL once the app is live. -->
+            <span class="btn stacked" aria-disabled="true">Coming soon<small>to the App Store</small></span>
+            <a class="btn secondary" href="#gallery">See it at the table</a>
+          </div>
+          <ul class="stats" aria-label="At a glance">
+            <li><b>36</b> event cards</li>
+            <li><b>2–6</b> players</li>
+            <li><b>0</b> accounts</li>
+          </ul>
+        </div>
+        <div class="phone"><img src="/img/shots/game.webp" alt="An event card flipped to an 8, with the Good Neighbors event and its steps" width="600" height="1304"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">Why use it</p>
+        <h2>Flip a card, not the dice</h2>
+        <p class="lede">The event deck keeps the numbers fair over a whole game and gives every turn a small story. Deckhand runs the deck so the table can keep playing.</p>
+        <div class="features">
+          <article class="card">
+            <h3>The full event deck</h3>
+            <p>All 36 cards, with New Year shuffled in near the bottom just like the printed deck. Big, readable numbers that everyone around the table can see.</p>
+          </article>
+          <article class="card">
+            <h3>Every event explained</h3>
+            <p>Each event shows the moment it lands, with clear, ordered steps for the table. No digging through the rulebook mid-game.</p>
+          </article>
+          <article class="card">
+            <h3>Barbarians on the horizon</h3>
+            <p>Full support for the knights expansion: an animated event die, the barbarian ship's voyage, progress-card gates and the Alchemist. Prefer a real die? Roll your own.</p>
+          </article>
+          <article class="card">
+            <h3>Every attack, step by step</h3>
+            <p>When the ship lands, a guided helper counts cities and knights, works out who defended the island and names the winner.</p>
+          </article>
+          <article class="card">
+            <h3>Official rules or house rules</h3>
+            <p>The official deck options, clearly labelled. Or shuffle up to four decks together, choose 0 to 15 cards behind New Year, or go fully random with exact dice odds.</p>
+          </article>
+          <article class="card">
+            <h3>Made for the table</h3>
+            <p>Turn tracking for 2 to 6 players, undo, a full history of every flip and roll statistics. It keeps the screen awake and saves after every flip.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section gallery-band" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <p class="eyebrow">Screens</p>
+        <h2 id="gallery-title">See it at the table</h2>
+        <p class="scroll-hint">Swipe or scroll sideways for more.</p>
+        <div class="gallery" tabindex="0" aria-label="Screenshots">
+          <figure><div class="phone"><img src="/img/shots/game.webp" alt="An event card flipped to an 8, with the Good Neighbors event and its steps" width="600" height="1304" loading="lazy"></div><figcaption>Flip a card, not the dice</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/barbarians.webp" alt="The barbarian ship one step from the island, with the event die" width="600" height="1304" loading="lazy"></div><figcaption>Barbarians on the horizon</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/attack.webp" alt="The attack helper counting cities and knights" width="600" height="1304" loading="lazy"></div><figcaption>Every attack, step by step</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/newgame.webp" alt="New Game options: official deck settings and house rules" width="600" height="1304" loading="lazy"></div><figcaption>Official rules or house rules</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/menu.webp" alt="The main menu offering to resume a saved game" width="600" height="1304" loading="lazy"></div><figcaption>Pick up where you left off</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap fair">
+        <div>
+          <p class="eyebrow">Free to use</p>
+          <h2>Never during play</h2>
+          <p class="lede">Deckhand is free with ads, and they stay out of the game. One purchase removes them for good.</p>
+          <p><a href="/privacy/">How ads and privacy work</a></p>
+        </div>
+        <ul>
+          <li>Full-screen ads appear only on the way into a game, at most once every ten minutes. Never mid-game, and never on your first launch.</li>
+          <li>A small banner sits below the game controls and never covers them.</li>
+          <li>One Remove Ads purchase turns off every ad, on every device in your family.</li>
+          <li>No account, no sign-in, no tracking prompt. Your games stay on your device.</li>
+        </ul>
+      </div>
+      <div class="wrap">
+        <p class="notice">Works with CATAN® and CATAN®: Cities &amp; Knights (sold separately). Deckhand is an unofficial fan companion and is not affiliated with or endorsed by CATAN GmbH or Catan Studio.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <nav aria-label="Footer">
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy policy</a>
+        <a href="https://xensoft.com/">More apps</a>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+</body>
+</html>

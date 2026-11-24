@@ -5,11 +5,14 @@ CloudFront distribution.
 
 | URL | Folder | What |
 |---|---|---|
-| `https://xensoft.com/` | `sites/www/` | Main page: every app, contact. `www.xensoft.com` redirects here. |
-| `https://backingup.xensoft.com/` | `sites/backingup/` | Backing Up showcase |
+| `https://xensoft.com/` | `sites/www/` | Main page: every released app, contact. `www.xensoft.com` redirects here. |
+| `https://deckhand.xensoft.com/` | `sites/deckhand/` | Deckhand showcase (the first app to launch) |
+| `https://deckhand.xensoft.com/privacy/` | `sites/deckhand/privacy/` | Deckhand privacy policy (App Store, AdMob consent message) |
+| `https://deckhand.xensoft.com/support/` | `sites/deckhand/support/` | Deckhand support page and FAQ (App Store Support URL) |
+| `https://backingup.xensoft.com/` | `sites/backingup/` | Backing Up showcase. **Unreleased:** hidden on the main page and not deployed (see below). |
 | `https://backingup.xensoft.com/privacy/` | `sites/backingup/privacy/` | Privacy policy (App Store, AdMob consent message, in-app link) |
 | `https://backingup.xensoft.com/support/` | `sites/backingup/support/` | Support page and FAQ (App Store Support URL) |
-| `…/app-ads.txt` | `sites/www/`, `sites/backingup/` | AdMob's authorized-seller line, on both hosts |
+| `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host |
 | `/shared/…` on every host | `sites/shared/` | `site.css`, the Lilita One font (OFL), the 404 page |
 
 A CloudFront Function (in `infra/site.yaml`) routes `<name>.xensoft.com/<path>` to `<name>/<path>` in the bucket,
@@ -23,7 +26,8 @@ folder and deploy.
 node web/serve.mjs
 ```
 
-Open http://localhost:8080 (the main page) and http://backingup.localhost:8080 (Backing Up). The preview runs
+Open http://localhost:8080 (the main page), http://deckhand.localhost:8080 (Deckhand) and
+http://backingup.localhost:8080 (Backing Up; the preview shows unreleased sites too). The preview runs
 the same router code as CloudFront. `node web/infra/test-router.mjs` checks the router.
 
 ## Site kit (sharing with other sessions)
@@ -69,11 +73,11 @@ which this setup leaves alone.
 6. **Check them:**
    ```bash
    curl -sI https://xensoft.com/ | head -1
-   curl -s https://backingup.xensoft.com/app-ads.txt
-   curl -sI https://backingup.xensoft.com/privacy | grep -i location
+   curl -s https://deckhand.xensoft.com/app-ads.txt
+   curl -sI https://deckhand.xensoft.com/privacy | grep -i location
    ```
    You should see `HTTP/2 200`, the `google.com, pub-…` line, and a redirect to `/privacy/`.
-7. **Budget alert (recommended).** In Billing → Budgets, create a $2/month cost budget with an email alert, so
+7. **Budget alert (recommended).** In Billing → Budgets, create a $1/month cost budget with an email alert, so
    a surprise shows up early. The first two budgets are free.
 
 ## Updating
@@ -83,13 +87,27 @@ the folder (deleting removed files) and invalidates the cache. Pages refresh wit
 
 ## Adding another app
 
-1. Copy `sites/backingup/` to `sites/<name>/` (lowercase letters, digits, hyphens), then replace the pages,
+1. Copy `sites/deckhand/` to `sites/<name>/` (lowercase letters, digits, hyphens), then replace the pages,
    images and icon. Keep `app-ads.txt` if the app uses AdMob.
 2. Add a card for it in `sites/www/index.html` (the comment above the list shows where).
-3. Run `web/deploy.sh`. `https://<name>.xensoft.com/` works at once, with no DNS, certificate or CloudFront
+3. Not launching yet? Add `<name>` to `web/unreleased` and give its card and footer link the `hidden`
+   attribute. The kit and the local preview still show it; `web/deploy.sh` doesn't upload it.
+4. Run `web/deploy.sh`. `https://<name>.xensoft.com/` works at once, with no DNS, certificate or CloudFront
    change.
 
+## Releasing an unreleased app
+
+1. **Before App Review:** take its name out of `web/unreleased` and run `web/deploy.sh`. Reviewers open the
+   privacy and support URLs, so they must be live. The main page still hides the card.
+2. **On release day:** remove the `hidden` attribute from its card and footer link in `sites/www/index.html`,
+   swap its "Coming soon" button for the App Store badge, and deploy again.
+
+Backing Up is the one unreleased app today.
+
 ## Where these URLs go
+
+For Deckhand, the same fields take `https://deckhand.xensoft.com/privacy/`, `/support/` and
+`https://deckhand.xensoft.com/` (the Deckhand repo's `AppStore/listing.md` has them). For Backing Up:
 
 | Field | Value |
 |---|---|
@@ -111,19 +129,27 @@ send it a test message. To use another address, replace it in `web/sites/` and `
 
 ## Cost
 
-Pay-as-you-go, at this site's size (a few MB, low traffic):
+The cheapest setup is this stack (S3 + CloudFront + ACM + Route 53, all managed and auto-scaling) with the
+distribution on CloudFront's **flat-rate Free plan**: **$0 a month, and never an overage charge**. Checked against
+https://aws.amazon.com/cloudfront/pricing/ on 2026-11-23.
 
-| Service | Cost |
-|---|---|
-| Route 53 hosted zone | $0.50/month (you already pay this). Alias queries to CloudFront are free. |
-| CloudFront | $0 within the always-free tier: 1 TB transfer, 10 million requests and 2 million function runs a month |
-| S3 | A few cents a year (a few MB stored; CloudFront caches the reads) |
-| ACM certificate | Free |
+| | Free flat-rate plan (recommended) | Pay-as-you-go (the stack's default) |
+|---|---|---|
+| Monthly price | $0 | About $0.50 (the Route 53 zone; CloudFront's always-free tier covers the rest) |
+| Included | 1M requests, 100 GB transfer, the Route 53 zone, WAF (5 rules), DDoS protection, 5 GB of S3 credits | 1 TB transfer, 10M requests, 2M function runs |
+| A traffic spike | Never billed. The first spike up to 3× the allowance is untouched; sustained overuse (judged over 2–3 months) gets slower delivery, and email warnings come at 50/80/100% | Billed: $0.085/GB after 1 TB, $0.01 per 10,000 HTTPS requests after 10M |
+| Outgrowing it | Pro plan, $15/month: 10M requests, 50 TB | Keeps billing per use |
 
-Expect **about $0.50 a month in total**, the zone you already have. CloudFront's flat-rate **Free plan** (launched
-November 2025) would also cover the hosted zone, but it caps requests (about 1 million a month) and not every
-feature is supported. Pay-as-you-go is simpler and already nearly free; compare at
-https://aws.amazon.com/cloudfront/pricing/ before switching.
+At about 15 requests and 0.5 MB per page view, the Free plan's 1M requests are roughly 65,000 page views a
+month, far more than app support sites usually see. The stack already meets the plan's rules (origin access
+control, a managed cache policy, no legacy cache settings, no logging).
+
+**Switching to the Free plan** (after "One-time AWS setup"): CloudFront console → the distribution → choose the
+Free plan, and associate the `xensoft.com` hosted zone so its $0.50 is covered too. An AWS account still on the
+AWS Free Tier *account plan* (new accounts' 6-month credit plan) can't use flat-rate plans until it upgrades to a
+paid account; nothing changes in the cost of the rest. Without the plan the stack still costs about $0.50 a month.
+
+Either way, add a $1/month budget alert (step 7) so a surprise shows up early.
 
 ## Removing it
 

@@ -105,10 +105,18 @@ const pages = siteFiles.filter((rel) => rel.endsWith(".html")).map((rel) => {
   const live = site === "shared" ? "any missing URL" : `https://${site === "www" ? "" : `${site}.`}${DOMAIN}/${path}`;
   return { rel, site, live, title: pageTitle(rel) };
 });
-const pageThumb = { www: "preview/www/img/backingup-banner.jpg", backingup: "preview/backingup/img/og.jpg" };
+// A site's home page shows its share image (og:image); inner pages and the 404 show their path.
+const pageThumb = (p) => {
+  if (p.rel !== `${p.site}/index.html`) return null;
+  const og = readFileSync(join(web, "sites", p.rel), "utf8").match(/property="og:image" content="([^"]+)"/)?.[1];
+  const to = og && target(p.site, og);
+  return to ? `preview/${to}` : null;
+};
+// Sites listed in web/unreleased: kept in the kit, never uploaded by deploy.sh.
+const unreleased = new Set(readFileSync(join(web, "unreleased"), "utf8").split("\n").map((line) => line.trim())
+  .filter((line) => line && !line.startsWith("#")));
 const pagesHTML = pages.map((p) => {
-  // A site's home page shows its art; inner pages and the 404 show their path.
-  const art = p.rel === `${p.site}/index.html` ? pageThumb[p.site] : null;
+  const art = pageThumb(p);
   const label = p.rel.split("/").slice(1, -1).join("/") || "404";
   return `
       <li class="page">
@@ -116,7 +124,7 @@ const pagesHTML = pages.map((p) => {
           <span class="thumb${art ? "" : " plain"}">${art ? `<img src="${art}" alt="" loading="lazy">` : `<span>/${esc(label)}/</span>`}</span>
           <span class="page-title">${esc(p.title)}</span>
         </a>
-        <span class="page-meta">${esc(p.live)}</span>
+        <span class="page-meta">${esc(p.live)}${unreleased.has(p.site) ? " &#183; unreleased, not deployed" : ""}</span>
         <span class="page-meta mono">web/sites/${esc(p.rel)}</span>
       </li>`;
 }).join("");
@@ -140,7 +148,7 @@ const assetsHTML = ["www", ...sites.filter((s) => s !== "www")].map((site) => {
   }).join("");
   return `
       <section class="asset-group">
-        <h3>${site === "www" ? `${DOMAIN} <span>web/sites/www/</span>` : site === "shared" ? `Shared by every site <span>web/sites/shared/</span>` : `${site}.${DOMAIN} <span>web/sites/${site}/</span>`}</h3>
+        <h3>${site === "www" ? `${DOMAIN} <span>web/sites/www/</span>` : site === "shared" ? `Shared by every site <span>web/sites/shared/</span>` : `${site}.${DOMAIN}${unreleased.has(site) ? " (unreleased)" : ""} <span>web/sites/${site}/</span>`}</h3>
         <ul class="assets">${tiles}
         </ul>
       </section>`;
@@ -153,6 +161,8 @@ const tokensHTML = [...css.matchAll(/^\s+--([a-z-]+):\s*(#[0-9a-f]{6});/gim)].ma
 
 let commit = "";
 try { commit = execFileSync("git", ["-C", repo, "log", "-1", "--format=%h %cs", "--", "web"], { encoding: "utf8" }).trim(); } catch {}
+let dirty = false;
+try { dirty = execFileSync("git", ["-C", repo, "status", "--porcelain", "--", "web"], { encoding: "utf8" }).trim() !== ""; } catch {}
 const kitURL = artifactURL || "this kit's claude.ai link";
 const brief = `Use the Xensoft site kit at ${kitURL} as the starting point for website work. `
   + `Read it with the Artifact tool (action "read"), list its files (scope "files"), and fetch every path under src/ `
@@ -165,13 +175,13 @@ const kit = readFileSync(join(web, "kit.html"), "utf8")
   .replace("{{PAGES}}", pagesHTML)
   .replace("{{ASSETS}}", assetsHTML)
   .replace("{{TOKENS}}", tokensHTML)
-  .replace("{{META}}", esc(`${siteFiles.length} site files \u00b7 ${commit ? `web/ at ${commit}` : "uncommitted"}`))
+  .replace("{{META}}", esc(`${siteFiles.length} site files \u00b7 ${commit ? `web/ at ${commit}${dirty ? " plus uncommitted changes" : ""}` : "uncommitted"}`))
   .replace("{{BRIEF}}", esc(brief))
   .replace("{{KIT_URL}}", esc(kitURL));
 writeFileSync(join(out, "index.html"), kit);
 
 // Publish list: everything but the page itself, with the content types the Artifact tool can't infer.
-const types = { ".mjs": "text/javascript", ".yaml": "text/plain", ".sh": "text/plain", ".md": "text/markdown" };
+const types = { ".mjs": "text/javascript", ".yaml": "text/plain", ".sh": "text/plain", ".md": "text/markdown", "": "text/plain" };
 const files = walk(out).map((path) => relative(out, path).split("\\").join("/"))
   .filter((rel) => rel !== "index.html" && rel !== "files.json").sort()
   .map((rel) => (types[extname(rel)] ? { path: rel, contentType: types[extname(rel)] } : { path: rel }));

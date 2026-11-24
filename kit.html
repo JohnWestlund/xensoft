@@ -75,7 +75,7 @@
 <header>
   <div class="wrap">
     <h1>Xensoft Site Kit</h1>
-    <p>The xensoft.com sites: the Xensoft main page and the Backing Up game site with its privacy policy and support page. Browse the pages, see every asset, and take the sources to change them.</p>
+    <p>The xensoft.com sites: the Xensoft main page and one site per app, each with its privacy policy and support page. Deckhand launches first; Backing Up is kept but unreleased (hidden on the main page, not deployed). Browse the pages, see every asset, and take the sources to change them.</p>
     <span class="meta">{{META}}</span>
   </div>
 </header>
@@ -97,7 +97,7 @@
           <h3>In the Backing Up repo</h3>
           <ol>
             <li>Edit pages and assets under <code>web/sites/</code>.</li>
-            <li>Preview: <code>node web/serve.mjs</code>, then <code>localhost:8080</code> and <code>backingup.localhost:8080</code>.</li>
+            <li>Preview: <code>node web/serve.mjs</code>, then <code>localhost:8080</code> and <code>&lt;app&gt;.localhost:8080</code>.</li>
             <li>Rebuild the kit: <code>node web/bundle.mjs --url {{KIT_URL}}</code>.</li>
             <li>Republish <code>build/web-kit/index.html</code> to this kit's link with root <code>build/web-kit</code> and the list in <code>files.json</code>.</li>
           </ol>
@@ -114,7 +114,8 @@
         <div class="route">
           <h3>Adding another app</h3>
           <ul>
-            <li>Copy <code>sites/backingup/</code> to <code>sites/&lt;name&gt;/</code> and replace its pages and images.</li>
+            <li>Copy <code>sites/deckhand/</code> to <code>sites/&lt;name&gt;/</code> and replace its pages and images.</li>
+            <li>Not launching yet? Add <code>&lt;name&gt;</code> to <code>unreleased</code> and give its card the <code>hidden</code> attribute.</li>
             <li>Add a card to <code>sites/www/index.html</code>.</li>
             <li>Deploy with <code>web/deploy.sh</code>: <code>&lt;name&gt;.xensoft.com</code> works with no AWS change (<code>web/README.md</code>).</li>
           </ul>

@@ -1,7 +1,8 @@
 // Local preview with the same host routing as CloudFront (the router is read from infra/site.yaml).
-//   node web/serve.mjs [port]      then open http://localhost:8080 and http://backingup.localhost:8080
+//   node web/serve.mjs [port]      then open http://localhost:8080 and http://<app>.localhost:8080
 // Browsers resolve *.localhost to this machine, so each subdomain works like it will on the real domain.
 import { createServer } from "node:http";
+import { readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,5 +41,9 @@ createServer(async (req, res) => {
   }
 }).listen(port, () => {
   console.log(`http://localhost:${port}  (xensoft.com)`);
-  console.log(`http://backingup.localhost:${port}  (backingup.xensoft.com)`);
+  for (const site of readdirSync(sites, { withFileTypes: true })) {
+    if (site.isDirectory() && site.name !== "www" && site.name !== "shared") {
+      console.log(`http://${site.name}.localhost:${port}  (${site.name}.xensoft.com)`);
+    }
+  }
 });

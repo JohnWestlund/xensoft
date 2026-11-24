@@ -43,6 +43,8 @@ body {
   overflow-x: hidden;
 }
 img { max-width: 100%; height: auto; display: block; }
+/* hidden always wins, even over a class that sets display (unreleased apps' cards on the main page). */
+[hidden] { display: none !important; }
 a { color: var(--water-deep); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 a:hover { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }

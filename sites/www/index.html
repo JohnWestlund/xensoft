@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Xensoft · Apps and games by John Westlund</title>
-  <meta name="description" content="Small, carefully made apps and games for iPhone by John Westlund.">
+  <meta name="description" content="Small, carefully made apps and games for iPhone and iPad by John Westlund.">
   <link rel="canonical" href="https://xensoft.com/">
   <meta name="theme-color" content="#f4ead7">
   <link rel="icon" type="image/png" href="/img/favicon.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Xensoft · Apps and games by John Westlund">
-  <meta property="og:description" content="Small, carefully made apps and games for iPhone.">
+  <meta property="og:description" content="Small, carefully made apps and games for iPhone and iPad.">
   <meta property="og:url" content="https://xensoft.com/">
-  <meta property="og:image" content="https://backingup.xensoft.com/img/og.jpg">
+  <meta property="og:image" content="https://deckhand.xensoft.com/img/og.jpg">
   <link rel="stylesheet" href="/shared/site.css">
   <style>
     .brand .mark { width: 34px; height: 34px; border-radius: 9px; border: 0; }
@@ -56,14 +56,32 @@
     <section class="intro wrap">
       <p class="eyebrow">Xensoft · John Westlund, independent developer</p>
       <h1>Small apps and games, <em>made with care.</em></h1>
-      <p class="lede">I make focused apps for iPhone: no accounts, no clutter, and fair about ads. Each app has its own site with support and a privacy policy.</p>
+      <p class="lede">I make focused apps for iPhone and iPad: no accounts, no clutter, and fair about ads. Each app has its own site with support and a privacy policy.</p>
     </section>
 
     <div class="wrap">
       <!-- One <li class="card app"> per app. Each app lives on its own subdomain (<name>.xensoft.com), served from
            web/sites/<name>/ by the same CloudFront distribution: add the folder, then a card here. -->
       <ul class="apps" id="apps" aria-label="Apps">
-        <li class="card app" style="--accent: #2a86a8">
+        <li class="card app" style="--accent: #0e3a5c">
+          <a class="art" href="https://deckhand.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/deckhand-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
+          <div class="body">
+            <header>
+              <img src="/img/deckhand-icon.png" alt="" width="60" height="60">
+              <h2>Deckhand</h2>
+            </header>
+            <p>Event cards for your board game night. Flip a card instead of rolling the dice, with every event explained and the barbarians tracked for you.</p>
+            <div class="chips"><span class="chip">iPhone</span><span class="chip">iPad</span><span class="chip">Board game companion</span><span class="chip">Free</span></div>
+            <div class="links">
+              <a class="btn" href="https://deckhand.xensoft.com/">Visit site</a>
+              <a href="https://deckhand.xensoft.com/support/">Support</a>
+              <a href="https://deckhand.xensoft.com/privacy/">Privacy</a>
+            </div>
+          </div>
+        </li>
+        <!-- Unreleased apps keep their card here with the hidden attribute: remove it (and the footer link's) on
+             release day, and take the folder out of web/unreleased so web/deploy.sh uploads its site. -->
+        <li class="card app" style="--accent: #2a86a8" hidden>
           <a class="art" href="https://backingup.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/backingup-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
           <div class="body">
             <header>
@@ -104,7 +122,8 @@
   <footer class="foot">
     <div class="wrap">
       <nav aria-label="Footer">
-        <a href="https://backingup.xensoft.com/">Backing Up</a>
+        <a href="https://deckhand.xensoft.com/">Deckhand</a>
+        <a href="https://backingup.xensoft.com/" hidden>Backing Up</a>
         <a href="mailto:support@westlund.us">support@westlund.us</a>
       </nav>
       <p class="fine">© 2026 John Westlund</p>

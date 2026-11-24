@@ -1,4 +1,4 @@
-// Checks the CloudFront router in site.yaml: node web/infra/test-router.mjs
+// Checks the CloudFront router in site.yaml: node infra/test-router.mjs
 import assert from "node:assert/strict";
 import { loadRouter, viewerRequest } from "./router.mjs";
 

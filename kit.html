@@ -1,6 +1,6 @@
 <title>Xensoft Site Kit</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<!-- The kit page template: web/bundle.mjs fills the {{…}} slots and writes it as the Artifact's page. -->
+<!-- The kit page template: bundle.mjs fills the {{…}} slots and writes it as the Artifact's page. -->
 <style>
   /* Layout: a work table for the site, in the sites' own toy palette (light only, like the sites themselves).
      Pages first, then how to edit, then every asset and color. */
@@ -91,14 +91,14 @@
 
     <section aria-labelledby="edit-title">
       <h2 id="edit-title">How to change it</h2>
-      <p>The source of truth is the <code class="mono">web/</code> folder in the Backing Up repository. The kit is generated from it; <code class="mono">src/</code> in this kit is an exact copy.</p>
+      <p>The source of truth is the <code class="mono">xensoft</code> repository (<code class="mono">~/git/hub/xensoft</code>). The kit is generated from it; <code class="mono">src/</code> in this kit is an exact copy.</p>
       <div class="routes">
         <div class="route">
-          <h3>In the Backing Up repo</h3>
+          <h3>In the xensoft repo</h3>
           <ol>
-            <li>Edit pages and assets under <code>web/sites/</code>.</li>
-            <li>Preview: <code>node web/serve.mjs</code>, then <code>localhost:8080</code> and <code>&lt;app&gt;.localhost:8080</code>.</li>
-            <li>Rebuild the kit: <code>node web/bundle.mjs --url {{KIT_URL}}</code>.</li>
+            <li>Edit pages and assets under <code>sites/</code>.</li>
+            <li>Preview: <code>node serve.mjs</code>, then <code>localhost:8080</code> and <code>&lt;app&gt;.localhost:8080</code>.</li>
+            <li>Rebuild the kit: <code>node bundle.mjs --url {{KIT_URL}}</code>.</li>
             <li>Republish <code>build/web-kit/index.html</code> to this kit's link with root <code>build/web-kit</code> and the list in <code>files.json</code>.</li>
           </ol>
         </div>
@@ -108,7 +108,7 @@
             <li>Read this kit with the Artifact tool and list its files.</li>
             <li>Fetch every <code>src/</code> path in one read: that folder is the whole project, runnable with Node.</li>
             <li>Edit, preview with <code>node serve.mjs</code>, rebuild with <code>node bundle.mjs</code>, and republish here.</li>
-            <li>Changes made outside the repo need copying back into <code>web/</code> to reach the live site.</li>
+            <li>Changes made outside the repo need copying back into <code>~/git/hub/xensoft</code> to reach the live site.</li>
           </ol>
         </div>
         <div class="route">
@@ -117,7 +117,7 @@
             <li>Copy <code>sites/deckhand/</code> to <code>sites/&lt;name&gt;/</code> and replace its pages and images.</li>
             <li>Not launching yet? Add <code>&lt;name&gt;</code> to <code>unreleased</code> and give its card the <code>hidden</code> attribute.</li>
             <li>Add a card to <code>sites/www/index.html</code>.</li>
-            <li>Deploy with <code>web/deploy.sh</code>: <code>&lt;name&gt;.xensoft.com</code> works with no AWS change (<code>web/README.md</code>).</li>
+            <li>Deploy with <code>./deploy.sh</code>: <code>&lt;name&gt;.xensoft.com</code> works with no AWS change (<code>README.md</code>).</li>
           </ul>
         </div>
       </div>

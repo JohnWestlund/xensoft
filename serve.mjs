@@ -1,5 +1,5 @@
 // Local preview with the same host routing as CloudFront (the router is read from infra/site.yaml).
-//   node web/serve.mjs [port]      then open http://localhost:8080 and http://<app>.localhost:8080
+//   node serve.mjs [port]      then open http://localhost:8080 and http://<app>.localhost:8080
 // Browsers resolve *.localhost to this machine, so each subdomain works like it will on the real domain.
 import { createServer } from "node:http";
 import { readdirSync } from "node:fs";

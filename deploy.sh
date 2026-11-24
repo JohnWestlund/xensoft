@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Uploads web/sites to the site bucket and clears CloudFront's cache (web/README.md).
-#   web/deploy.sh             upload and invalidate
-#   web/deploy.sh --dry-run   list what would change, touch nothing
+# Uploads sites/ to the site bucket and clears CloudFront's cache (README.md).
+#   ./deploy.sh             upload and invalidate
+#   ./deploy.sh --dry-run   list what would change, touch nothing
 # STACK (default xensoft-sites) and AWS_PROFILE pick the stack and credentials.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ bucket="$(output BucketName)"
 distribution="$(output DistributionId)"
 echo "Stack $stack: bucket $bucket, distribution $distribution"
 
-# Unreleased apps' sites (web/unreleased) stay off the bucket. The excludes go last on each sync, because the AWS
+# Unreleased apps' sites (unreleased) stay off the bucket. The excludes go last on each sync, because the AWS
 # CLI applies the last filter that matches. An excluded folder that was uploaded before is not
 # deleted by --delete; remove it with: aws s3 rm --recursive "s3://$bucket/<name>/"
 skip=()

@@ -3,7 +3,7 @@ Description: >-
   Static sites for a domain and its app subdomains (xensoft.com, backingup.xensoft.com, ...): one private S3
   bucket, one CloudFront distribution with a wildcard certificate, and a CloudFront Function that serves
   <name>.<domain> from the bucket folder <name>/ (the apex and www from www/). Deploy in us-east-1 (CloudFront
-  certificates must live there). Upload with web/deploy.sh. Guide: web/README.md.
+  certificates must live there). Upload with deploy.sh. Guide: README.md.
 
 Parameters:
   DomainName:
@@ -64,7 +64,7 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
-  # Viewer-request router. Keep it in step with web/serve.mjs (local preview); web/infra/test-router.mjs runs
+  # Viewer-request router. Keep it in step with serve.mjs (local preview); infra/test-router.mjs runs
   # this code against sample requests. No "${" in the JavaScript: !Sub would read it as a variable.
   RouterFunction:
     Type: AWS::CloudFront::Function

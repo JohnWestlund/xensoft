@@ -1,5 +1,5 @@
 // Loads the CloudFront router function from site.yaml (between "// BEGIN router" and "// END router") so the
-// local preview (web/serve.mjs) and the test (test-router.mjs) run exactly the code CloudFront runs.
+// local preview (serve.mjs) and the test (test-router.mjs) run exactly the code CloudFront runs.
 import { readFileSync } from "node:fs";
 
 export function loadRouter(apex) {

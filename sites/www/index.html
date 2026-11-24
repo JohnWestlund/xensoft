@@ -61,7 +61,7 @@
 
     <div class="wrap">
       <!-- One <li class="card app"> per app. Each app lives on its own subdomain (<name>.xensoft.com), served from
-           web/sites/<name>/ by the same CloudFront distribution: add the folder, then a card here. -->
+           sites/<name>/ by the same CloudFront distribution: add the folder, then a card here. -->
       <ul class="apps" id="apps" aria-label="Apps">
         <li class="card app" style="--accent: #0e3a5c">
           <a class="art" href="https://deckhand.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/deckhand-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
@@ -80,7 +80,7 @@
           </div>
         </li>
         <!-- Unreleased apps keep their card here with the hidden attribute: remove it (and the footer link's) on
-             release day, and take the folder out of web/unreleased so web/deploy.sh uploads its site. -->
+             release day, and take the folder out of unreleased so deploy.sh uploads its site. -->
         <li class="card app" style="--accent: #2a86a8" hidden>
           <a class="art" href="https://backingup.xensoft.com/" tabindex="-1" aria-hidden="true"><img src="/img/backingup-banner.jpg" alt="" width="1200" height="630" loading="lazy"></a>
           <div class="body">

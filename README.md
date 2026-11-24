@@ -1,7 +1,9 @@
 # xensoft.com sites
 
 Static sites for the developer domain and one subdomain per app, all served by one private S3 bucket behind one
-CloudFront distribution.
+CloudFront distribution. This repository (`~/git/hub/xensoft`) is the source of truth for every app's site; the
+app repositories (Deckhand in `CED`, Backing Up, Moonbubble in `Lullaby`) keep only the App Store side. Run the
+commands below from the repository root. Node is the only tool needed (no dependencies).
 
 | URL | Folder | What |
 |---|---|---|
@@ -26,16 +28,16 @@ folder and deploy.
 ## Preview locally
 
 ```bash
-node web/serve.mjs
+node serve.mjs
 ```
 
 Open http://localhost:8080 (the main page), http://deckhand.localhost:8080 (Deckhand) and
 http://backingup.localhost:8080 (Backing Up; the preview shows unreleased sites too). The preview runs
-the same router code as CloudFront. `node web/infra/test-router.mjs` checks the router.
+the same router code as CloudFront. `node infra/test-router.mjs` checks the router.
 
 ## Site kit (sharing with other sessions)
 
-`node web/bundle.mjs` builds `build/web-kit/`, published as a private claude.ai Artifact at
+`node bundle.mjs` builds `build/web-kit/`, published as a private claude.ai Artifact at
 https://claude.ai/artifact/XpjDAA4yGwg5YNtUVn5w1R: a kit page that opens every page (with links rewritten to work inside the kit), shows every asset
 with its size, lists the color tokens, and carries `src/`, an exact copy of this folder. Another session reads
 the kit with the Artifact tool, fetches `src/` in one read and has the whole project; the kit page has a brief to
@@ -64,14 +66,14 @@ which this setup leaves alone.
 4. **Create the stack** (us-east-1 is required for the CloudFront certificate):
    ```bash
    aws cloudformation deploy --region us-east-1 --stack-name xensoft-sites \
-     --template-file web/infra/site.yaml \
+     --template-file infra/site.yaml \
      --parameter-overrides DomainName=xensoft.com HostedZoneId=Z0123456789ABCDEFGHIJ
    ```
    It takes 5 to 15 minutes: the certificate validates through a DNS record the stack adds, then the
    distribution deploys.
 5. **Upload the sites:**
    ```bash
-   web/deploy.sh
+   ./deploy.sh
    ```
 6. **Check them:**
    ```bash
@@ -85,7 +87,7 @@ which this setup leaves alone.
 
 ## Updating
 
-Edit files under `web/sites/`, preview, then run `web/deploy.sh` (or `web/deploy.sh --dry-run` first). It syncs
+Edit files under `sites/`, preview, then run `./deploy.sh` (or `./deploy.sh --dry-run` first). It syncs
 the folder (deleting removed files) and invalidates the cache. Pages refresh within minutes.
 
 ## Adding another app
@@ -93,14 +95,17 @@ the folder (deleting removed files) and invalidates the cache. Pages refresh wit
 1. Copy `sites/deckhand/` to `sites/<name>/` (lowercase letters, digits, hyphens), then replace the pages,
    images and icon. Keep `app-ads.txt` if the app uses AdMob.
 2. Add a card for it in `sites/www/index.html` (the comment above the list shows where).
-3. Not launching yet? Add `<name>` to `web/unreleased` and give its card and footer link the `hidden`
-   attribute. The kit and the local preview still show it; `web/deploy.sh` doesn't upload it.
-4. Run `web/deploy.sh`. `https://<name>.xensoft.com/` works at once, with no DNS, certificate or CloudFront
+3. Not launching yet? Add `<name>` to `unreleased` and give its card and footer link the `hidden`
+   attribute. The kit and the local preview still show it; `deploy.sh` doesn't upload it.
+4. Run `./deploy.sh`. `https://<name>.xensoft.com/` works at once, with no DNS, certificate or CloudFront
    change.
+
+Deckhand's images (icons, share image, screens, its card art) are generated from the Deckhand repository:
+`.venv/bin/python tools/assets/web/site_images.py ~/git/hub/xensoft/sites`, run in `~/git/hub/CED`.
 
 ## Releasing an unreleased app
 
-1. **Before App Review:** take its name out of `web/unreleased` and run `web/deploy.sh`. Reviewers open the
+1. **Before App Review:** take its name out of `unreleased` and run `./deploy.sh`. Reviewers open the
    privacy and support URLs, so they must be live. The main page still hides the card.
 2. **On release day:** remove the `hidden` attribute from its card and footer link in `sites/www/index.html`,
    swap its "Coming soon" button for the App Store badge, and deploy again.
@@ -125,7 +130,7 @@ For Deckhand, the same fields take `https://deckhand.xensoft.com/privacy/`, `/su
 Every page, and the app's Options → Support and Report an Ad, use `support@westlund.us`. `westlund.us` already
 receives mail through Google Workspace, so the only step is to make sure the address reaches you: give your
 mailbox the alias `support@westlund.us` (Admin console → Directory → Users → you → Add alternate emails), then
-send it a test message. To use another address, replace it in `web/sites/` and `OptionsView.swift`
+send it a test message. To use another address, replace it in `sites/` and Backing Up's `OptionsView.swift`
 (`PanelLink.supportAddress`).
 
 `xensoft.com` itself still has no mail (no MX records); nothing depends on it.

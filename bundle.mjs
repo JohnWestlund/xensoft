@@ -1,10 +1,10 @@
 // Builds the site kit: one folder to publish as a claude.ai Artifact, so any session can browse the sites,
-// see every asset and fetch the sources (web/README.md "Site kit").
-//   node web/bundle.mjs [outDir] [--url https://claude.ai/artifact/...]     outDir defaults to build/web-kit
+// see every asset and fetch the sources (README.md "Site kit").
+//   node bundle.mjs [outDir] [--url https://claude.ai/artifact/...]     outDir defaults to build/web-kit
 // Writes:
-//   index.html   the kit page (from web/kit.html): pages, assets, color tokens, how to edit
-//   preview/     web/sites with root-relative and xensoft.com links made relative, so the pages work side by side
-//   src/         an exact copy of web/ (the source of truth is web/ in the Backing Up repo)
+//   index.html   the kit page (from kit.html): pages, assets, color tokens, how to edit
+//   preview/     sites/ with root-relative and xensoft.com links made relative, so the pages work side by side
+//   src/         an exact copy of this repository (~/git/hub/xensoft, the source of truth), minus .git and build/
 //   files.json   the publish list for the Artifact tool's `files` (with content types it can't infer)
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, posix, relative } from "node:path";
@@ -13,14 +13,14 @@ import { fileURLToPath } from "node:url";
 
 const DOMAIN = "xensoft.com";
 const web = fileURLToPath(new URL(".", import.meta.url));
-const repo = join(web, "..");
+const repo = web;
 const args = process.argv.slice(2);
 const urlAt = args.indexOf("--url");
 const artifactURL = urlAt >= 0 ? args.splice(urlAt, 2)[1] : "";
 const out = args[0] ?? join(repo, "build/web-kit");
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
-  if (name === ".DS_Store") return [];
+  if (name === ".DS_Store" || (dir === web && (name === ".git" || name === "build" || name === "node_modules"))) return [];
   const path = join(dir, name);
   return statSync(path).isDirectory() ? walk(path) : [path];
 });
@@ -31,7 +31,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-// src/: web/ as it is.
+// src/: the repository as it is (no .git, no build output).
 const sources = walk(web).map((path) => relative(web, path).split("\\").join("/")).sort();
 for (const rel of sources) {
   mkdirSync(dirname(join(out, "src", rel)), { recursive: true });
@@ -112,7 +112,7 @@ const pageThumb = (p) => {
   const to = og && target(p.site, og);
   return to ? `preview/${to}` : null;
 };
-// Sites listed in web/unreleased: kept in the kit, never uploaded by deploy.sh.
+// Sites listed in unreleased: kept in the kit, never uploaded by deploy.sh.
 const unreleased = new Set(readFileSync(join(web, "unreleased"), "utf8").split("\n").map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#")));
 const pagesHTML = pages.map((p) => {
@@ -125,7 +125,7 @@ const pagesHTML = pages.map((p) => {
           <span class="page-title">${esc(p.title)}</span>
         </a>
         <span class="page-meta">${esc(p.live)}${unreleased.has(p.site) ? " &#183; unreleased, not deployed" : ""}</span>
-        <span class="page-meta mono">web/sites/${esc(p.rel)}</span>
+        <span class="page-meta mono">sites/${esc(p.rel)}</span>
       </li>`;
 }).join("");
 
@@ -148,7 +148,7 @@ const assetsHTML = ["www", ...sites.filter((s) => s !== "www")].map((site) => {
   }).join("");
   return `
       <section class="asset-group">
-        <h3>${site === "www" ? `${DOMAIN} <span>web/sites/www/</span>` : site === "shared" ? `Shared by every site <span>web/sites/shared/</span>` : `${site}.${DOMAIN}${unreleased.has(site) ? " (unreleased)" : ""} <span>web/sites/${site}/</span>`}</h3>
+        <h3>${site === "www" ? `${DOMAIN} <span>sites/www/</span>` : site === "shared" ? `Shared by every site <span>sites/shared/</span>` : `${site}.${DOMAIN}${unreleased.has(site) ? " (unreleased)" : ""} <span>sites/${site}/</span>`}</h3>
         <ul class="assets">${tiles}
         </ul>
       </section>`;
@@ -160,13 +160,13 @@ const tokensHTML = [...css.matchAll(/^\s+--([a-z-]+):\s*(#[0-9a-f]{6});/gim)].ma
         <li><span class="swatch" style="background:${hex}"></span><span class="mono">--${name}</span><span class="mono muted">${hex}</span></li>`).join("");
 
 let commit = "";
-try { commit = execFileSync("git", ["-C", repo, "log", "-1", "--format=%h %cs", "--", "web"], { encoding: "utf8" }).trim(); } catch {}
+try { commit = execFileSync("git", ["-C", repo, "log", "-1", "--format=%h %cs"], { encoding: "utf8" }).trim(); } catch {}
 let dirty = false;
-try { dirty = execFileSync("git", ["-C", repo, "status", "--porcelain", "--", "web"], { encoding: "utf8" }).trim() !== ""; } catch {}
+try { dirty = execFileSync("git", ["-C", repo, "status", "--porcelain"], { encoding: "utf8" }).trim() !== ""; } catch {}
 const kitURL = artifactURL || "this kit's claude.ai link";
 const brief = `Use the Xensoft site kit at ${kitURL} as the starting point for website work. `
   + `Read it with the Artifact tool (action "read"), list its files (scope "files"), and fetch every path under src/ `
-  + `with one read call ("paths"); that folder is the web/ project: sites/ holds the pages and assets, `
+  + `with one read call ("paths"); that folder is the xensoft repository: sites/ holds the pages and assets, `
   + `README.md the hosting guide. Preview with "node serve.mjs" (http://localhost:8080 and http://<site>.localhost:8080). `
   + `To publish changes back to the kit, run "node bundle.mjs <outDir> --url ${kitURL}" and publish <outDir>/index.html `
   + `to that URL with root <outDir> and the files listed in <outDir>/files.json.`;
@@ -175,7 +175,7 @@ const kit = readFileSync(join(web, "kit.html"), "utf8")
   .replace("{{PAGES}}", pagesHTML)
   .replace("{{ASSETS}}", assetsHTML)
   .replace("{{TOKENS}}", tokensHTML)
-  .replace("{{META}}", esc(`${siteFiles.length} site files \u00b7 ${commit ? `web/ at ${commit}${dirty ? " plus uncommitted changes" : ""}` : "uncommitted"}`))
+  .replace("{{META}}", esc(`${siteFiles.length} site files \u00b7 ${commit ? `xensoft at ${commit}${dirty ? " plus uncommitted changes" : ""}` : "uncommitted"}`))
   .replace("{{BRIEF}}", esc(brief))
   .replace("{{KIT_URL}}", esc(kitURL));
 writeFileSync(join(out, "index.html"), kit);

@@ -94,5 +94,26 @@ loaded, the text reads right. If you changed `site.css` or `templates/`, look at
 - Refresh the site kit Artifact if the user uses it: `node bundle.mjs build/web-kit --url <kit link from
   README.md>`, then publish `build/web-kit/index.html` to that link with root `build/web-kit` and the files in
   `build/web-kit/files.json`.
-- Tell the user what changed, that it's not deployed, and the deploy command (`./deploy.sh --dry-run`, then
-  `./deploy.sh`) for when they're ready.
+- Tell the user what changed, that it's not deployed, and offer to deploy it (see "Deploying").
+
+## Deploying (only when the user asks)
+
+`./deploy.sh` in `~/git/hub/xensoft` uploads `sites/` to S3 and clears the CloudFront cache. It handles the AWS
+account by itself, so don't set or pass AWS profiles, regions or config files:
+
+- It reads `deploy.env` (git ignores it; this Mac's copy points at the `xensoft-deploy` profile saved with the work
+  AWS setup in `~/aws-gov/`). It ignores the calling shell's AWS settings, which on this Mac default to a GovCloud
+  work account, forces `us-east-1`, and stops before uploading unless it's signed in to the sites' account
+  (672818891691) as shown on its first line: `Signed in as arn:aws:iam::672818891691:user/xensoft-deploy`.
+- Steps: commit first if the user wants a record, run `node stamp.mjs --check` and `node check-links.mjs`, then
+  `./deploy.sh --dry-run`. Show the user what it would upload or delete per site folder, and look at the list
+  yourself: anything you didn't expect (another session's uncommitted work, a deletion) is a question for the user,
+  not something to deploy. Then `./deploy.sh`, and check the changed URLs with `curl -s -o /dev/null -w '%{http_code}'`.
+- If it stops with "Can't sign in": `deploy.env` is missing (copy `deploy.env.example`), or the `xensoft-deploy`
+  key is gone from its credentials file. Never ask the user for keys and never type them: they create a new access
+  key for the IAM user `xensoft-deploy` in the IAM console and save it themselves with
+  `aws configure --profile xensoft-deploy` (README.md "Deploying").
+- If it fails with AccessDenied, the deploy user's policy (`infra/deploy-policy.json`) lacks something
+  `deploy.sh` now uses. Tell the user; don't switch to the root profile to get around it.
+- Infrastructure changes (`infra/site.yaml`, DNS, billing) are not deploys. They need the account's admin sign-in
+  and the user's explicit go-ahead for each change.

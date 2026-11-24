@@ -20,7 +20,7 @@ const artifactURL = urlAt >= 0 ? args.splice(urlAt, 2)[1] : "";
 const out = args[0] ?? join(repo, "build/web-kit");
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
-  if (name === ".DS_Store" || (dir === web && (name === ".git" || name === "build" || name === "node_modules"))) return [];
+  if (name === ".DS_Store" || (dir === web && (name === ".git" || name === "build" || name === "node_modules" || name === "deploy.env"))) return [];
   const path = join(dir, name);
   return statSync(path).isDirectory() ? walk(path) : [path];
 });

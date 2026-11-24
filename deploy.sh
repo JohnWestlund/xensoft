@@ -2,14 +2,38 @@
 # Uploads sites/ to the site bucket and clears CloudFront's cache (README.md).
 #   ./deploy.sh             upload and invalidate
 #   ./deploy.sh --dry-run   list what would change, touch nothing
-# STACK (default xensoft-sites) and AWS_PROFILE pick the stack and credentials.
+# Credentials: deploy.env next to this script (git ignores it; copy deploy.env.example) names the AWS profile and,
+# if they aren't the defaults, the config and credentials files it lives in. Whatever the calling shell has set
+# (another account's profile, a GovCloud region, keys in the environment) is ignored, and the upload stops unless
+# the signed-in account is the one that owns the sites. STACK (default xensoft-sites) picks the stack.
 set -euo pipefail
 
+here="$(cd "$(dirname "$0")" && pwd)"
 stack="${STACK:-xensoft-sites}"
 region=us-east-1
-sites="$(cd "$(dirname "$0")" && pwd)/sites"
+account=672818891691
+sites="$here/sites"
 dry=()
 [ "${1:-}" = "--dry-run" ] && dry=(--dryrun)
+
+# Start from a clean slate: no keys from the environment, no profile or region from another account's setup.
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+XENSOFT_AWS_PROFILE=xensoft-deploy
+[ -f "$here/deploy.env" ] && . "$here/deploy.env"
+export AWS_PROFILE="$XENSOFT_AWS_PROFILE" AWS_REGION="$region" AWS_DEFAULT_REGION="$region"
+[ -n "${XENSOFT_AWS_CONFIG_FILE:-}" ] && export AWS_CONFIG_FILE="$XENSOFT_AWS_CONFIG_FILE"
+[ -n "${XENSOFT_AWS_CREDENTIALS_FILE:-}" ] && export AWS_SHARED_CREDENTIALS_FILE="$XENSOFT_AWS_CREDENTIALS_FILE"
+
+signed_in="$(aws sts get-caller-identity --query Account --output text 2>&1)" || {
+    echo "Can't sign in to AWS with profile $AWS_PROFILE: $signed_in" >&2
+    echo "Check deploy.env (see deploy.env.example and README.md \"Deploying\")." >&2
+    exit 1
+}
+if [ "$signed_in" != "$account" ]; then
+    echo "Profile $AWS_PROFILE is account $signed_in, not the sites' account $account. Nothing uploaded." >&2
+    exit 1
+fi
+echo "Signed in as $(aws sts get-caller-identity --query Arn --output text)"
 
 output() {
     aws cloudformation describe-stacks --region "$region" --stack-name "$stack" \

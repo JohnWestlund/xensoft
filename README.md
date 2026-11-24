@@ -141,6 +141,25 @@ Edit files under `sites/`, run `node stamp.mjs`, preview, check with `node stamp
 `./deploy.sh` (or `./deploy.sh --dry-run` first). It syncs
 the folder (deleting removed files) and invalidates the cache. Pages refresh within minutes.
 
+## Deploying
+
+`deploy.sh` signs in with the IAM user **`xensoft-deploy`**, which can only read the stack's outputs, sync the
+site bucket and clear the distribution's cache (`infra/deploy-policy.json`). It never uses the calling shell's
+AWS settings: it reads **`deploy.env`** next to it (git ignores it; start from `deploy.env.example`), forces
+`us-east-1`, and stops before uploading unless the signed-in account is `672818891691`. Its first line shows who
+it signed in as.
+
+On a new machine:
+
+1. In the IAM console (signed in as the account's admin), open **Users → xensoft-deploy → Security credentials →
+   Create access key**, use case **Command Line Interface**. The secret is shown once.
+2. Save it: `aws configure --profile xensoft-deploy` (region `us-east-1`, output `json`).
+3. `cp deploy.env.example deploy.env`. If the profile isn't in `~/.aws/config` and `~/.aws/credentials`, set
+   `XENSOFT_AWS_CONFIG_FILE` and `XENSOFT_AWS_CREDENTIALS_FILE` in it.
+4. `./deploy.sh --dry-run` should start with `Signed in as arn:aws:iam::672818891691:user/xensoft-deploy`.
+
+Changes to the infrastructure itself (`infra/site.yaml`, DNS, billing) need an admin sign-in, not this user.
+
 ## Adding another app
 
 1. Copy `sites/deckhand/` to `sites/<name>/` (lowercase letters, digits, hyphens), then replace the pages,
@@ -220,10 +239,8 @@ WAF if the sites ever gain a form or an API.
 of actual spend and when the forecast passes 100%, so a surprise (a traffic flood, a forgotten resource) shows up
 early. Billing → Budgets in the console.
 
-**Deploying without root.** The IAM user `xensoft-deploy` has only the permissions in `infra/deploy-policy.json`
-(read the stack's outputs, sync the site bucket, invalidate the distribution). Give it an access key in the IAM
-console, save it with `aws configure --profile xensoft-deploy`, and deploy with
-`AWS_PROFILE=xensoft-deploy ./deploy.sh`.
+**Deploying without root.** `deploy.sh` signs in as the IAM user `xensoft-deploy`, which has only the permissions in
+`infra/deploy-policy.json` (see "Deploying").
 
 ## Removing it
 

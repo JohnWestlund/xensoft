@@ -95,4 +95,5 @@ Check the bar fits on one line at 320px and the gallery scrolls sideways without
   Support URL `https://<site>.xensoft.com/support/`, Marketing URL `https://<site>.xensoft.com/`.
 - Remind them: before App Review, remove `<site>` from `unreleased` and deploy; on release day follow
   `xensoft-site` ("App release").
-- Don't deploy, push or commit unless asked. Refresh the site kit if they use it (see `xensoft-site`).
+- Don't deploy, push or commit unless asked. When asked, deploy the way the `xensoft-site` skill's "Deploying"
+  section says (`./deploy.sh --dry-run`, then `./deploy.sh`; it finds the AWS account itself). Refresh the site kit if they use it (see `xensoft-site`).

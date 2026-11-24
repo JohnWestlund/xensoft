@@ -50,6 +50,7 @@
 body[data-app="deckhand"] { --accent: #e8b44a; --link: #7cc4ea; --tint: #0e3a5c; --here: "~/apps/deckhand"; }
 body[data-app="backingup"] { --accent: #5cc8ee; --link: #8fdcf5; --tint: #1f6f8c; --here: "~/apps/backingup"; }
 body[data-app="moonbubble"] { --accent: #ffd27a; --link: #c9b8ff; --tint: #2a2466; --here: "~/apps/moonbubble"; }
+body[data-app="crterminal"] { --accent: #56d28e; --link: #ffb86b; --tint: #0f3322; --here: "~/apps/crterminal"; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--bg); }

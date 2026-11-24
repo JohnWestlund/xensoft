@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CRTerminal · A terminal on a vintage monitor, for the Mac</title>
+  <meta name="description" content="A Mac terminal drawn on a simulated vintage monitor: curved glass, scanlines, phosphor glow, bitmap fonts and typing sounds. Native on Apple silicon. No accounts, no tracking, no internet connection.">
+  <link rel="canonical" href="https://crterminal.xensoft.com/">
+  <meta name="theme-color" content="#0f3322">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CRTerminal">
+  <meta property="og:title" content="CRTerminal · A terminal on a vintage monitor, for the Mac">
+  <meta property="og:description" content="Your shell on curved glass, with scanlines, phosphor glow, bitmap fonts and typing sounds. Native on Apple silicon.">
+  <meta property="og:url" content="https://crterminal.xensoft.com/">
+  <meta property="og:image" content="https://crterminal.xensoft.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/site.css">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "CRTerminal",
+   "operatingSystem": "macOS 13 or later", "applicationCategory": "DeveloperApplication",
+   "author": {"@type": "Organization", "name": "Xensoft", "url": "https://xensoft.com/"},
+   "image": "https://crterminal.xensoft.com/img/icon-512.png", "url": "https://crterminal.xensoft.com/"}
+  </script>
+  <style>
+    /* CRTerminal's own colors from its app icon: green phosphor on dark glass, with the amber of the
+       amber-screen monitors. The shared hero, cards and gallery come from site.css; data-app="crterminal" on
+       the page body sets the phosphor-green prompt. */
+    :root { --glass: #0f3322; --glass-light: #1e4630; --glass-deep: #08160f; --phosphor: #56d28e;
+      --phosphor-light: #b8f5d0; --amber: #ffb86b; --white-ph: #e6f0ea; --cyan-ph: #6fd8e0; --violet-ph: #c3a6ff;
+      --red-ph: #ff8f80; }
+
+    /* Hero: a dark glass tube with a faint phosphor bloom in the middle, under the scanlines. */
+    .hero { background:
+      var(--scan),
+      radial-gradient(60% 55% at 70% 35%, rgba(86, 210, 142, 0.16), transparent 70%),
+      radial-gradient(120% 85% at 50% 0%, var(--glass-light), var(--glass) 50%, var(--glass-deep) 80%, var(--bg)); }
+    .hero h1 { color: var(--phosphor-light); text-shadow: 3px 3px 0 #0a2a18, 6px 6px 0 var(--black), 0 0 34px var(--glow); }
+    .hero .eyebrow::before { color: var(--amber); }
+
+    /* Frames are the app's own picture of its monitor, 16:10. */
+    .phone { aspect-ratio: 16 / 10; border-radius: 18px; }
+    .gallery { grid-auto-columns: clamp(260px, 44vw, 520px); }
+    .gallery .phone { border-width: 7px; border-radius: 16px; }
+
+    .features .card:nth-child(6n+1) { --c: var(--phosphor); }
+    .features .card:nth-child(6n+2) { --c: var(--amber); }
+    .features .card:nth-child(6n+3) { --c: var(--cyan-ph); }
+    .features .card:nth-child(6n+4) { --c: var(--violet-ph); }
+    .features .card:nth-child(6n+5) { --c: var(--red-ph); }
+    .features .card:nth-child(6n+6) { --c: var(--white-ph); }
+  </style>
+</head>
+<body data-app="crterminal" data-soon>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">CRTerminal</a>
+      <nav class="nav" aria-label="Site">
+        <a href="#gallery">Monitors</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="cmd" aria-hidden="true"><span class="cwd">~/apps</span> $ <span class="run">open crterminal</span></p>
+          <img class="icon" src="/img/icon-256.png" alt="CRTerminal app icon" width="96" height="96">
+          <p class="eyebrow">Terminal for the Mac</p>
+          <h1>CRTerminal</h1>
+          <p class="lede">A full Mac terminal drawn on a vintage monitor. Your shell runs as usual, and every character glows on curved glass, with scanlines, flicker and the hum of an old tube. Native on Apple silicon.</p>
+          <div class="cta">
+            <span class="btn stacked" aria-disabled="true">Coming soon<small>for the Mac</small></span>
+            <a class="btn secondary" href="#gallery">See the monitors</a>
+          </div>
+          <ul class="stats" aria-label="At a glance">
+            <li><b>16</b> monitors</li>
+            <li><b>16</b> fonts</li>
+            <li><b>0</b> trackers</li>
+          </ul>
+        </div>
+        <div class="phone"><img src="/img/shots/green.webp" alt="CRTerminal showing a calendar in green phosphor on a curved 1984 monitor" width="1000" height="625"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">What it does</p>
+        <h2>An old screen for your everyday shell</h2>
+        <p class="lede">CRTerminal is a real terminal: your login shell, your tools, your keyboard shortcuts. Only the picture is from another decade, and you choose which one.</p>
+        <div class="features">
+          <article class="card">
+            <h3>A monitor you can tune</h3>
+            <p>Curvature, scan-lines, glow, static, flicker, jitter, H-sync, burn-in and hue shift. Every setting changes the picture live, and you can save your own monitors.</p>
+          </article>
+          <article class="card">
+            <h3>Consoles from the past</h3>
+            <p>Green, amber, white and blue phosphor, with bitmap fonts drawn after old terminals and home computers, plus a modern monospace font for long days.</p>
+          </article>
+          <article class="card">
+            <h3>Sounds of the machine</h3>
+            <p>Key clicks, line feeds, a power-on thump and a startup chime, each with its own choice of sound in <span class="path">Settings → Sound</span>.</p>
+          </article>
+          <article class="card">
+            <h3>A room around the screen</h3>
+            <p>The glass reflects a room. Take a photo of your own with the Mac's camera, and the screen reflects where you are sitting.</p>
+          </article>
+          <article class="card">
+            <h3>More than text</h3>
+            <p>Open a picture or a movie and watch it on the old monitor, or show the camera's picture with <strong>Web Cam</strong>. Save a screen shot of any window.</p>
+          </article>
+          <article class="card">
+            <h3>Native and private</h3>
+            <p>Built for Apple silicon with a Metal renderer. No accounts, no analytics and no internet connection: it never phones home.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section gallery-band" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <p class="eyebrow">Monitors</p>
+        <h2 id="gallery-title">Pick a decade</h2>
+        <p class="scroll-hint">Swipe or scroll sideways for more.</p>
+        <div class="gallery" tabindex="0" aria-label="Monitors">
+          <figure><div class="phone"><img src="/img/shots/amber.webp" alt="The ls manual page in amber phosphor on a curved 1976 monitor" width="1000" height="625" loading="lazy"></div><figcaption>1976<span>Viti Amber console</span></figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/green.webp" alt="A calendar in green phosphor on a curved 1984 monitor" width="1000" height="625" loading="lazy"></div><figcaption>1984<span>Viti Green console</span></figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/tv.webp" alt="A colored directory listing on a 1986 television" width="1000" height="625" loading="lazy"></div><figcaption>1986 TV<span>286 console</span></figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/pomme.webp" alt="Three months of a calendar in small green type on a 1988 monitor" width="1000" height="625" loading="lazy"></div><figcaption>1988<span>Pomme console</span></figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/black.webp" alt="A calendar in bold white type on a monitor in a dark room" width="1000" height="625" loading="lazy"></div><figcaption>Black Room<span>Lucky Heaven console</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <p class="eyebrow">Coming next</p>
+        <h2 id="next-title">What I'm building next</h2>
+        <p class="lede">These are planned and being worked on now. Each one is tried on its own first, so some may change or not make it in. New controls are designed to look like part of the old hardware, not like modern window chrome.</p>
+        <div class="features">
+          <article class="card">
+            <h3>A truer picture</h3>
+            <p>Scanlines drawn from a beam model that matches the display being imitated: a home computer on a TV, broadcast TV, a sharp monitor or a terminal. Glow that fades with the phosphor trail, an overbright mode that keeps colors true, and a flash-safety limit that follows Reduce Motion.</p>
+          </article>
+          <article class="card">
+            <h3>Better text</h3>
+            <p>Built-in line, block and shade characters that join up cleanly, proper bold and dim, a fallback font that fits the cell, full 24-bit color, curly and dotted underlines, and optional font ligatures.</p>
+          </article>
+          <article class="card">
+            <h3>Pictures in the terminal</h3>
+            <p>Inline images from command-line tools through the Sixel, Kitty and iTerm2 image protocols, drawn on the glass with every monitor effect, and a picture mode for watching video on the old screen.</p>
+          </article>
+          <article class="card">
+            <h3>Tabs, panes and a drop-down</h3>
+            <p>Several terminals per window as tabs and split panes, switched like the channel buttons or rotary dial of an old set, a drop-down terminal on a hotkey, a built-in multiplexer, and full screen that respects the notch.</p>
+          </article>
+          <article class="card">
+            <h3>More from the sound</h3>
+            <p>A master volume knob on the bezel, the bell at the system alert volume or as a visual flash, separate sounds for what you type and what the computer prints, and different key sounds for different groups of keys.</p>
+          </article>
+          <article class="card">
+            <h3>Modern terminal features</h3>
+            <p>Clickable links (OSC 8), copy to the clipboard from programs (OSC 52, reading off by default), notifications with a lamp on the bezel, the Kitty keyboard protocol, synchronized output and shell integration.</p>
+          </article>
+        </div>
+        <p class="notice">Later, I'd like to explore a version for iPhone and iPad as a remote terminal.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap fair">
+        <div>
+          <p class="eyebrow">Private by design</p>
+          <h2>No accounts. No tracking. No internet.</h2>
+          <p class="lede">CRTerminal draws your terminal and nothing else. What you type goes to your shell on your Mac, as in any terminal.</p>
+          <p><a href="/privacy/">How privacy works</a></p>
+        </div>
+        <ul>
+          <li>No accounts, ads, analytics or crash-reporting tools.</li>
+          <li>The app makes no network connections of its own, and has no updater that checks in.</li>
+          <li>Your monitors, consoles and favorites are saved on your Mac.</li>
+          <li>The camera is used only when you open Web Cam or take a reflection photo, and nothing leaves your Mac.</li>
+        </ul>
+      </div>
+      <div class="wrap">
+        <p class="notice">Needs a Mac with Apple silicon and macOS 13 or later. The flicker and static effects can be turned down or off in <span class="path">Settings → Monitor</span>.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and open source software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/" aria-current="true">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="CRTerminal site">
+        <h2>CRTerminal</h2>
+        <ul>
+          <li><a href="/" aria-current="page">Home</a></li>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+</body>
+</html>

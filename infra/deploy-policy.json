@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadStackOutputs",
+      "Effect": "Allow",
+      "Action": "cloudformation:DescribeStacks",
+      "Resource": "arn:aws:cloudformation:us-east-1:672818891691:stack/xensoft-sites/*"
+    },
+    {
+      "Sid": "ListSiteBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::xensoft-sites-sitebucket-hifjfnel45nv"
+    },
+    {
+      "Sid": "WriteSiteFiles",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::xensoft-sites-sitebucket-hifjfnel45nv/*"
+    },
+    {
+      "Sid": "ClearSiteCache",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": "arn:aws:cloudfront::672818891691:distribution/E24S3UK9GCFK74"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 Static sites for the developer domain and one subdomain per app, all served by one private S3 bucket behind one
 CloudFront distribution. This repository (`~/git/hub/xensoft`) is the source of truth for every app's site; the
-app repositories (Deckhand in `CED`, Backing Up, Moonbubble in `Lullaby`) keep only the App Store side. Run the
+app repositories (Deckhand in `CED`, Backing Up, Moonbubble in `Lullaby`, CRTerminal in `cTerm`) keep only the App Store side. Run the
 commands below from the repository root. Node is the only tool needed (no dependencies).
 
 | URL | Folder | What |
@@ -18,6 +18,9 @@ commands below from the repository root. Node is the only tool needed (no depend
 | `https://moonbubble.xensoft.com/` | `sites/moonbubble/` | Moonbubble Lullabies showcase. Listed on the main page; its App Store button says "Coming soon" until the listing is live. No ads, so no `app-ads.txt`. |
 | `https://moonbubble.xensoft.com/privacy/` | `sites/moonbubble/privacy/` | Privacy policy (App Store; the app collects no data) |
 | `https://moonbubble.xensoft.com/support/` | `sites/moonbubble/support/` | Support page and FAQ (App Store Support URL) |
+| `https://crterminal.xensoft.com/` | `sites/crterminal/` | CRTerminal showcase (a Mac app, not in the App Store). Listed on the main page as a preview (`"soon": true`); its button says "Coming soon for the Mac". Includes a "Coming next" section from the app repo's `docs/ROADMAP.md`. Images: icon from the cTerm repo's picked AppIcon (`gen-prompt-f36`), screens are frames the app drew itself (harness `dump`), padded to 16:10. |
+| `https://crterminal.xensoft.com/privacy/` | `sites/crterminal/privacy/` | Privacy policy (the app collects nothing and makes no network connections of its own) |
+| `https://crterminal.xensoft.com/support/` | `sites/crterminal/support/` | Support page and FAQ |
 | `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host whose app uses AdMob |
 | `/shared/…` on every host | `sites/shared/` | `site.css` (the terminal theme), the Lilita One font (OFL; used for share images, not loaded by the pages), the Xensoft mark (`img/`), the 404 page |
 

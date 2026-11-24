@@ -12,7 +12,10 @@ CloudFront distribution.
 | `https://backingup.xensoft.com/` | `sites/backingup/` | Backing Up showcase. **Unreleased:** hidden on the main page and not deployed (see below). |
 | `https://backingup.xensoft.com/privacy/` | `sites/backingup/privacy/` | Privacy policy (App Store, AdMob consent message, in-app link) |
 | `https://backingup.xensoft.com/support/` | `sites/backingup/support/` | Support page and FAQ (App Store Support URL) |
-| `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host |
+| `https://moonbubble.xensoft.com/` | `sites/moonbubble/` | Moonbubble Lullabies showcase. **Unreleased** (see below). No ads, so no `app-ads.txt`. |
+| `https://moonbubble.xensoft.com/privacy/` | `sites/moonbubble/privacy/` | Privacy policy (App Store; the app collects no data) |
+| `https://moonbubble.xensoft.com/support/` | `sites/moonbubble/support/` | Support page and FAQ (App Store Support URL) |
+| `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host whose app uses AdMob |
 | `/shared/…` on every host | `sites/shared/` | `site.css`, the Lilita One font (OFL), the 404 page |
 
 A CloudFront Function (in `infra/site.yaml`) routes `<name>.xensoft.com/<path>` to `<name>/<path>` in the bucket,
@@ -102,7 +105,7 @@ the folder (deleting removed files) and invalidates the cache. Pages refresh wit
 2. **On release day:** remove the `hidden` attribute from its card and footer link in `sites/www/index.html`,
    swap its "Coming soon" button for the App Store badge, and deploy again.
 
-Backing Up is the one unreleased app today.
+Backing Up and Moonbubble are unreleased today.
 
 ## Where these URLs go
 

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moonbubble Lullabies · A calm bedtime screen for little ones</title>
+  <meta name="description" content="A slow, gentle scene and seamless lullabies that fade to black on a timer. Built for Guided Access, with a remote on your own phone. No ads, no tracking, works offline. For iPhone and iPad.">
+  <link rel="canonical" href="https://moonbubble.xensoft.com/">
+  <meta name="theme-color" content="#1d1a4f">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <!-- After the App Store listing exists, uncomment and fill in the numeric app ID (Smart App Banner in Safari):
+  <meta name="apple-itunes-app" content="app-id=0000000000"> -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Moonbubble Lullabies">
+  <meta property="og:title" content="Moonbubble Lullabies · A calm bedtime screen for little ones">
+  <meta property="og:description" content="Gentle scenes and seamless lullabies that fade to black on a timer. No ads, no tracking, works offline.">
+  <meta property="og:url" content="https://moonbubble.xensoft.com/">
+  <meta property="og:image" content="https://moonbubble.xensoft.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/site.css">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "MobileApplication", "name": "Moonbubble Lullabies",
+   "operatingSystem": "iOS 17 or later", "applicationCategory": "HealthApplication",
+   "author": {"@type": "Organization", "name": "Xensoft", "url": "https://xensoft.com/"},
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+   "image": "https://moonbubble.xensoft.com/img/icon-512.png", "url": "https://moonbubble.xensoft.com/"}
+  </script>
+  <style>
+    /* Moonbubble's own colors from the app: night indigo, moon gold, lavender bubbles. The shared tokens stay for
+       text, buttons and cards. */
+    :root { --night: #2a2466; --night-light: #4a3f9a; --night-deep: #110e33; --moon: #ffd27a; --moon-light: #fff1c4; --lilac: #c9b8ff; --sea: #2f8fb8; --blush: #f2a6c4; --leaf: #3fbf8f; }
+    .bar .brand img { border-radius: 9px; }
+
+    /* Hero: the night sky with soft bubbles, like the app's menu. */
+    .hero { background: radial-gradient(120% 85% at 50% 0%, var(--night-light), var(--night) 55%, var(--night-deep)); color: #ece8ff; position: relative; overflow: hidden; border-bottom: var(--edge); }
+    .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+      background:
+        radial-gradient(circle at 12% 22%, rgba(255,255,255,0.9) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 78% 14%, rgba(255,255,255,0.8) 0 1.2px, transparent 2px),
+        radial-gradient(circle at 64% 70%, rgba(255,255,255,0.7) 0 1.2px, transparent 2px),
+        radial-gradient(circle at 30% 82%, rgba(255,255,255,0.8) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 92% 58%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
+        radial-gradient(circle at 46% 36%, rgba(255,255,255,0.6) 0 1px, transparent 2px); }
+    .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 84px); padding-bottom: clamp(48px, 8vw, 96px); }
+    .hero .icon { width: 96px; height: 96px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: var(--lift); margin-bottom: 22px; }
+    .hero .eyebrow { color: var(--lilac); }
+    .hero h1 { color: var(--moon-light); text-shadow: 0 2px 0 #6b4a12, 0 4px 0 #3a2a0a, 0 10px 18px rgba(0, 0, 0, 0.35); margin-bottom: 0.25em; }
+    .hero .lede { color: #e4e0fb; }
+    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+    .cta .btn { background: var(--moon); }
+    .cta .btn.secondary { background: var(--night-light); color: var(--paper); }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding: 0; list-style: none; }
+    .stats li { background: rgba(8, 6, 30, 0.38); border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 0.95rem; }
+    .stats b { font: 1.35rem/1 var(--display); margin-right: 4px; color: var(--moon); }
+    .hero .phone { justify-self: center; width: min(280px, 72vw); transform: rotate(3deg); }
+
+    /* Screens from the iPhone 17 Pro Max: the menu is portrait, scenes run in landscape. */
+    .phone { aspect-ratio: 1320 / 2868; border-radius: 34px; }
+    .phone.wide { aspect-ratio: 2868 / 1320; }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; margin-top: 36px; }
+    .features .card { border-top-width: 10px; }
+    .features .card:nth-child(6n+1) { border-top-color: var(--night-light); }
+    .features .card:nth-child(6n+2) { border-top-color: var(--moon); }
+    .features .card:nth-child(6n+3) { border-top-color: var(--sea); }
+    .features .card:nth-child(6n+4) { border-top-color: var(--blush); }
+    .features .card:nth-child(6n+5) { border-top-color: var(--leaf); }
+    .features .card:nth-child(6n+6) { border-top-color: var(--lilac); }
+    .features p { color: var(--ink-soft); margin: 0; }
+
+    .gallery-band { background: var(--paper); border-top: var(--edge); border-bottom: var(--edge); }
+    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(280px, 40vw, 460px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+      padding: 10px var(--gutter) 30px; margin: 30px calc(var(--gutter) * -1) 0; scrollbar-width: thin; }
+    .gallery figure { margin: 0; scroll-snap-align: start; }
+    .gallery .phone { border-width: 8px; border-radius: 28px; }
+    .gallery figcaption { margin-top: 16px; font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
+    .gallery figcaption span { display: block; font-weight: 400; color: var(--muted); }
+    .scroll-hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+    .fair { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; align-items: start; }
+    .fair ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+    .fair li { background: var(--paper); border: var(--edge); border-radius: 14px; padding: 14px 16px 14px 54px; position: relative; box-shadow: 0 3px 0 var(--ink); }
+    .fair li::before { content: "✓"; position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--night-light); color: var(--paper);
+      display: grid; place-items: center; font-weight: 900; border: 2px solid var(--ink); font-size: 0.85rem; }
+    .notice { color: var(--muted); font-size: 0.9rem; max-width: 46em; }
+
+    @media (max-width: 860px) {
+      .hero .wrap, .fair { grid-template-columns: 1fr; }
+      .hero .phone { margin-top: 8px; width: min(240px, 66vw); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Moonbubble</a>
+      <nav class="nav" aria-label="Site">
+        <a href="#gallery">Scenes</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <img class="icon" src="/img/icon-256.png" alt="Moonbubble app icon" width="96" height="96">
+          <p class="eyebrow">Bedtime for iPhone and iPad</p>
+          <h1>Moonbubble Lullabies</h1>
+          <p class="lede">Pick a scene and a song, tap Launch, and the screen becomes a slow, gentle world with soft lullabies playing on a seamless loop. After a while it fades to black on its own, so the night stays dark.</p>
+          <div class="cta">
+            <!-- Swap for Apple's official "Download on the App Store" badge and the listing URL once the app is live. -->
+            <span class="btn stacked" aria-disabled="true">Coming soon<small>to the App Store</small></span>
+            <a class="btn secondary" href="#gallery">See the scenes</a>
+          </div>
+          <ul class="stats" aria-label="At a glance">
+            <li><b>6</b> scenes</li>
+            <li><b>8</b> lullabies</li>
+            <li><b>0</b> ads</li>
+          </ul>
+        </div>
+        <div class="phone"><img src="/img/shots/menu.webp" alt="The Moonbubble menu: the sleeping moon in its bubble, scene choices, the song picker and a Launch button" width="600" height="1304"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">Why use it</p>
+        <h2>Calm on the screen, quiet in the room</h2>
+        <p class="lede">Moonbubble is made for a parent to set up and a child to fall asleep to. Everything moves slowly, nothing flashes, and the app looks after the screen, the sound and the exit so you don't have to.</p>
+        <div class="features">
+          <article class="card">
+            <h3>Slow, gentle scenes</h3>
+            <p>A fish tank, a night sky, drifting jellyfish, sleepy planets, a crib mobile and a rainy window. Each one is drawn in soft colors, moves slowly and never flashes.</p>
+          </article>
+          <article class="card">
+            <h3>Lullabies that never skip</h3>
+            <p>Eight classic lullabies, newly arranged and played on a seamless loop with no gap or click. Choose a music box over a soft harp, or a soft piano.</p>
+          </article>
+          <article class="card">
+            <h3>Fades to black on a timer</h3>
+            <p>After the time you choose, the scene fades out and the screen goes dark. The music can keep playing or fade away. A tap brings the scene back.</p>
+          </article>
+          <article class="card">
+            <h3>Made for Guided Access</h3>
+            <p>Moonbubble walks you through turning on iOS Guided Access, so little hands can't leave the app. In the Infant and Toddler presets, leaving takes a long press in the corner and a quick math question.</p>
+          </article>
+          <article class="card">
+            <h3>Control it from your phone</h3>
+            <p>Use a second iPhone or iPad as a remote over your home Wi-Fi. Fade the music, wake the screen or add time from the hallway. Pairing is a quick QR code scan.</p>
+          </article>
+          <article class="card">
+            <h3>Soothing sounds, your mix</h3>
+            <p>Add white, pink or brown noise, a heartbeat, a soft shush or the scene's own sounds. Night colors, a brightness limit and a volume cap for babies are built in.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section gallery-band" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <p class="eyebrow">Scenes</p>
+        <h2 id="gallery-title">Six little worlds to drift off to</h2>
+        <p class="scroll-hint">Swipe or scroll sideways for more.</p>
+        <div class="gallery" tabindex="0" aria-label="Scenes">
+          <figure><div class="phone wide"><img src="/img/shots/fish-tank.webp" alt="Fish Tank: friendly fish swimming over coral and sand" width="1000" height="460" loading="lazy"></div><figcaption>Fish Tank<span>Free</span></figcaption></figure>
+          <figure><div class="phone wide"><img src="/img/shots/night-sky.webp" alt="Night Sky: a sleeping crescent moon and smiling stars over quiet hills" width="1000" height="460" loading="lazy"></div><figcaption>Night Sky<span>Unlock Everything</span></figcaption></figure>
+          <figure><div class="phone wide"><img src="/img/shots/jellyfish.webp" alt="Jellyfish: four glowing jellyfish drifting in the deep sea" width="1000" height="460" loading="lazy"></div><figcaption>Jellyfish<span>Unlock Everything</span></figcaption></figure>
+          <figure><div class="phone wide"><img src="/img/shots/space.webp" alt="Space: sleepy planets floating through a purple sky" width="1000" height="460" loading="lazy"></div><figcaption>Space<span>Unlock Everything</span></figcaption></figure>
+          <figure><div class="phone wide"><img src="/img/shots/crib-mobile.webp" alt="Crib Mobile: a sheep, a cloud, a bird, a star and a moon turning above the crib" width="1000" height="460" loading="lazy"></div><figcaption>Crib Mobile<span>Unlock Everything</span></figcaption></figure>
+          <figure><div class="phone wide"><img src="/img/shots/rainy-window.webp" alt="Rainy Window: rain on the glass and a cat asleep on the sill" width="1000" height="460" loading="lazy"></div><figcaption>Rainy Window<span>Unlock Everything</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap fair">
+        <div>
+          <p class="eyebrow">Free to try</p>
+          <h2>No ads. No tracking. Works offline.</h2>
+          <p class="lede">The Fish Tank scene, two lullabies and every sound and setting are free. One purchase unlocks everything else, for good.</p>
+          <p><a href="/privacy/">How privacy works</a></p>
+        </div>
+        <ul>
+          <li>Free: the Fish Tank scene, Brahms' Lullaby and Twinkle Twinkle Little Star, the noise and sound layers, every preset and Siri Shortcuts.</li>
+          <li>Unlock Everything is a one-time purchase: every scene and song, including ones added later, both instruments and the remote.</li>
+          <li>Family Sharing is on, so one purchase covers the nursery iPad and your own phone.</li>
+          <li>No ads, no accounts and no analytics. Moonbubble doesn't collect any data, and it needs no internet connection.</li>
+        </ul>
+      </div>
+      <div class="wrap">
+        <p class="notice">The melodies are traditional and in the public domain; the arrangements and recordings are our own. Please keep the device out of the crib and the volume low.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <nav aria-label="Footer">
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy policy</a>
+        <a href="https://xensoft.com/">More apps</a>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+</body>
+</html>

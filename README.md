@@ -194,8 +194,11 @@ Deckhand's images (icons, share image, screens, its card art) are generated from
 
 Backing Up is listed as coming soon (`"soon": true`), with its pages deployed. Moonbubble is released on the
 site, but its home page keeps "Coming soon" until
-its App Store listing exists; then swap in Apple's official badge (self-hosted under `sites/shared/img/`) and the
-listing URL, and turn on its Smart App Banner.
+its App Store listing exists; then swap in Apple's official badge and the listing URL, and turn on its Smart App
+Banner. Deckhand shows how: `<a class="store-badge" href="<listing URL>"><img src="/shared/img/app-store-badge.svg"
+alt="Download on the App Store" width="150" height="50"></a>` and `<meta name="apple-itunes-app" content="app-id=<numeric ID>">`.
+The badge is Apple's black US-English artwork, unmodified, from Apple's marketing toolbox
+(`https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us`).
 
 ## Where these URLs go
 

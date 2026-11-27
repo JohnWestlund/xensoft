@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Help check the translations · Deckhand</title>
+  <meta name="description" content="Help check Deckhand&#x27;s translations into German, French, Spanish, Portuguese, Dutch, Polish, Czech, Russian, Hungarian and Italian.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://deckhand.xensoft.com/translate/">
+  <meta name="theme-color" content="#0e3a5c">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/site.css">
+  <style>
+    .doc.wide { max-width: 1100px; }
+    .doc h2 { margin-top: 1.6em; }
+    .contact { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: center; margin: 24px 0 8px; }
+    .contact::before { flex: 0 0 calc(100% + 2 * var(--pad)); margin-bottom: 0; }
+    .contact p { margin: 0; flex: 1 1 300px; }
+    .contact .btn { overflow-wrap: anywhere; }
+    code.ph { color: var(--accent); background: var(--term-hi); border: 1px solid var(--line); border-radius: 4px;
+      padding: 0 0.3em; font-size: 0.92em; white-space: nowrap; }
+    .doc .lang-list { list-style: none; padding: 0; display: grid; gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .doc .lang-list > li::before { content: none; }
+    .lang-list a { display: block; padding: 12px 14px; background: var(--term); border: var(--edge);
+      border-radius: 8px; text-decoration: none; }
+    .lang-list a span { display: block; color: var(--muted); font-size: 0.9rem; }
+    .doc .strings { list-style: none; padding: 0; margin: 0; }
+    .doc .strings > li { display: grid; grid-template-columns: 4.5em 1fr 1fr; gap: 6px 18px; padding: 12px 0;
+      border-top: 1px solid var(--line); margin: 0; scroll-margin-top: 80px; }
+    .doc .strings > li::before { content: none; }
+    .doc .strings > li:target { background: var(--term-hi); }
+    .num { color: var(--muted); font-size: 0.9rem; text-decoration: none; }
+    .en { color: var(--fg); }
+    .note { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .tr { color: var(--fg-soft); }
+    .form { display: block; }
+    .form b { color: var(--muted); font-weight: 600; margin-right: 0.4em; }
+    .none { color: var(--muted); font-style: italic; }
+    .cols { display: grid; grid-template-columns: 4.5em 1fr 1fr; gap: 18px; color: var(--muted);
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 12px; }
+    @media (max-width: 720px) {
+      .doc .strings > li { grid-template-columns: 1fr; gap: 4px; }
+      .cols { display: none; }
+      .tr { border-left: 3px solid var(--accent); padding-left: 10px; }
+    }
+  </style>
+</head>
+<body data-app="deckhand">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Deckhand</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/">App</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc">
+    <h1>Help check the translations</h1>
+    <p class="lede">Deckhand 1.1 speaks ten languages besides English. The event cards use each country's printed wording, but the rest of the app is a first draft that no native speaker has checked yet. If you play Catan in one of these languages, I'd love your help.</p>
+    <ul class="lang-list">
+      <li><a href="/translate/de/" lang="de">Deutsch<span>German</span></a></li>
+      <li><a href="/translate/fr/" lang="fr">Français<span>French</span></a></li>
+      <li><a href="/translate/es/" lang="es">Español<span>Spanish</span></a></li>
+      <li><a href="/translate/pt-PT/" lang="pt-PT">Português (Portugal)<span>Portuguese (Portugal)</span></a></li>
+      <li><a href="/translate/nl/" lang="nl">Nederlands<span>Dutch</span></a></li>
+      <li><a href="/translate/pl/" lang="pl">Polski<span>Polish</span></a></li>
+      <li><a href="/translate/cs/" lang="cs">Čeština<span>Czech</span></a></li>
+      <li><a href="/translate/ru/" lang="ru">Русский<span>Russian</span></a></li>
+      <li><a href="/translate/hu/" lang="hu">Magyar<span>Hungarian</span></a></li>
+      <li><a href="/translate/it/" lang="it">Italiano<span>Italian</span></a></li>
+    </ul>
+    <p>Each page lists every sentence in the app next to the English, numbered, with a button to email corrections. Everyone who sends corrections gets a free code for the Remove Ads purchase.</p>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and open source software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/" aria-current="true">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Deckhand site">
+        <h2>Deckhand</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+</body>
+</html>

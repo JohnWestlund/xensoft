@@ -7,15 +7,15 @@
   <meta name="description" content="Put the dice away. Deckhand replaces them with a shuffled deck of 36 event cards and explains every event as it lands. Barbarians, house rules and saved games. Free on iPhone and iPad.">
   <link rel="canonical" href="https://deckhand.xensoft.com/">
   <meta name="theme-color" content="#0e3a5c">
-  <link rel="icon" type="image/png" href="/img/favicon.png">
-  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/img/favicon.png?v=11">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=11">
   <meta name="apple-itunes-app" content="app-id=6839024785">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Deckhand">
   <meta property="og:title" content="Deckhand · Event cards for your board game night">
   <meta property="og:description" content="A deck of event cards in place of the dice, with every event explained, the barbarians tracked and your game saved.">
   <meta property="og:url" content="https://deckhand.xensoft.com/">
-  <meta property="og:image" content="https://deckhand.xensoft.com/img/og.jpg">
+  <meta property="og:image" content="https://deckhand.xensoft.com/img/og.jpg?v=11">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -45,6 +45,12 @@
     /* Screens from the iPhone 17 Pro Max captures, so a taller frame than the shared one. */
     .phone { aspect-ratio: 1320 / 2868; border-radius: 34px; }
 
+    /* iPad Pro 13-inch captures (2064 x 2752): the same frame as .phone, wider and less rounded. */
+    .tablet { position: relative; border: 10px solid #05070a; border-radius: 26px; overflow: hidden; background: #05070a;
+      aspect-ratio: 2064 / 2752; box-shadow: 0 0 0 1.5px var(--line-hi), 10px 12px 0 var(--black), 0 0 46px var(--glow); }
+    .tablet img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery.ipad { grid-auto-columns: clamp(260px, 36vw, 400px); }
+
     .features .card:nth-child(6n+1) { --c: var(--brick); }
     .features .card:nth-child(6n+2) { --c: var(--wave); }
     .features .card:nth-child(6n+3) { --c: var(--lumber); }
@@ -61,9 +67,10 @@
       <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
       <span class="crumb" aria-hidden="true">/</span>
       <!-- END site-mark -->
-      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Deckhand</a>
+      <a class="brand" href="/"><img src="/img/icon-256.png?v=11" alt="" width="34" height="34">Deckhand</a>
       <nav class="nav" aria-label="Site">
         <a href="#gallery">Screens</a>
+        <a href="#ipad">iPad</a>
         <a href="/support/">Support</a>
         <a href="/privacy/">Privacy</a>
       </nav>
@@ -75,7 +82,7 @@
       <div class="wrap">
         <div>
           <p class="cmd" aria-hidden="true"><span class="cwd">~/apps</span> $ <span class="run">open deckhand</span></p>
-          <img class="icon" src="/img/icon-256.png" alt="Deckhand app icon" width="96" height="96">
+          <img class="icon" src="/img/icon-256.png?v=11" alt="Deckhand app icon" width="96" height="96">
           <p class="eyebrow">Event cards for iPhone and iPad</p>
           <h1>Deckhand</h1>
           <p class="lede">Put the dice away. Deckhand replaces them with a shuffled deck of 36 event cards, one for every roll of two dice, so the numbers even out over the game and every flip brings an event to the table.</p>
@@ -92,7 +99,7 @@
             <li><b>0</b> accounts</li>
           </ul>
         </div>
-        <div class="phone"><img src="/img/shots/game.webp" alt="An event card flipped to an 8, with the Good Neighbors event and its steps" width="600" height="1304"></div>
+        <div class="phone"><img src="/img/shots/game.webp?v=11" alt="An event card flipped to a 6, with the Good Neighbors event and its steps" width="600" height="1304"></div>
       </div>
     </section>
 
@@ -120,7 +127,7 @@
           </article>
           <article class="card">
             <h3>Your language, your box</h3>
-            <p>In English, German, French, Spanish, Portuguese, Dutch, Polish, Czech, Russian, Hungarian and Italian, with the event-card text from your country's printing. Where a language has two editions, pick the one on your table.</p>
+            <p>In English, German, French, Spanish, Portuguese, Dutch, Polish, Czech, Russian, Hungarian and Italian, with the event names and game terms of your country's edition. Where a language has two editions, pick the one on your table.</p>
           </article>
           <article class="card">
             <h3>Made for the table</h3>
@@ -136,11 +143,28 @@
         <h2 id="gallery-title">See it at the table</h2>
         <p class="scroll-hint">Swipe or scroll sideways for more.</p>
         <div class="gallery" tabindex="0" aria-label="Screenshots">
-          <figure><div class="phone"><img src="/img/shots/game.webp" alt="An event card flipped to an 8, with the Good Neighbors event and its steps" width="600" height="1304" loading="lazy"></div><figcaption>Flip a card, not the dice</figcaption></figure>
-          <figure><div class="phone"><img src="/img/shots/barbarians.webp" alt="The barbarian ship one step from the island, with the event die" width="600" height="1304" loading="lazy"></div><figcaption>Barbarians on the horizon</figcaption></figure>
-          <figure><div class="phone"><img src="/img/shots/attack.webp" alt="The attack helper counting cities and knights" width="600" height="1304" loading="lazy"></div><figcaption>Every attack, step by step</figcaption></figure>
-          <figure><div class="phone"><img src="/img/shots/newgame.webp" alt="New Game options: official deck settings and house rules" width="600" height="1304" loading="lazy"></div><figcaption>Official rules or house rules</figcaption></figure>
-          <figure><div class="phone"><img src="/img/shots/menu.webp" alt="The main menu offering to resume a saved game" width="600" height="1304" loading="lazy"></div><figcaption>Pick up where you left off</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/game.webp?v=11" alt="An event card flipped to a 6, with the Good Neighbors event and its steps" width="600" height="1304" loading="lazy"></div><figcaption>Flip a card, not the dice</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/barbarians.webp?v=11" alt="The barbarian ship one step from the island, with the event die" width="600" height="1304" loading="lazy"></div><figcaption>Barbarians on the horizon</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/attack.webp?v=11" alt="The attack helper counting cities and knights" width="600" height="1304" loading="lazy"></div><figcaption>Every attack, step by step</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/newgame.webp?v=11" alt="New Game options: official deck settings and house rules" width="600" height="1304" loading="lazy"></div><figcaption>Official rules or house rules</figcaption></figure>
+          <figure><div class="phone"><img src="/img/shots/menu.webp?v=11" alt="The main menu offering to resume a saved game" width="600" height="1304" loading="lazy"></div><figcaption>Pick up where you left off</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="section" id="ipad" aria-labelledby="ipad-title">
+      <div class="wrap">
+        <p class="eyebrow">iPad</p>
+        <h2 id="ipad-title">The whole table on one screen</h2>
+        <p class="lede">On iPad, the card, the steps for the event and your recent turns sit side by side, big enough to read from across the table. It's the same app on iPhone and iPad, in portrait or landscape.</p>
+        <p class="scroll-hint">Swipe or scroll sideways for more.</p>
+        <div class="gallery ipad" tabindex="0" aria-label="iPad screenshots">
+          <figure><div class="tablet"><img src="/img/shots/ipad-game.webp?v=11" alt="iPad: the Good Neighbors card beside its steps and the list of recent turns" width="900" height="1200" loading="lazy"></div><figcaption>Card, steps and recent turns<span>All on one screen.</span></figcaption></figure>
+          <figure><div class="tablet"><img src="/img/shots/ipad-barbarians.webp?v=11" alt="iPad: the barbarian track above the card and the event die" width="900" height="1200" loading="lazy"></div><figcaption>Barbarians on the horizon<span>The ship's track across the top.</span></figcaption></figure>
+          <figure><div class="tablet"><img src="/img/shots/ipad-attack.webp?v=11" alt="iPad: the attack helper counting cities and knights" width="900" height="1200" loading="lazy"></div><figcaption>Every attack, step by step<span>Counted for the whole table.</span></figcaption></figure>
+          <figure><div class="tablet"><img src="/img/shots/ipad-newgame.webp?v=11" alt="iPad: New Game options for the base game and the knights expansion" width="900" height="1200" loading="lazy"></div><figcaption>Official rules or house rules<span>Set up the deck your way.</span></figcaption></figure>
+          <figure><div class="tablet"><img src="/img/shots/ipad-menu.webp?v=11" alt="iPad: the main menu offering to resume a saved game" width="900" height="1200" loading="lazy"></div><figcaption>Pick up where you left off<span>Saved after every flip.</span></figcaption></figure>
         </div>
       </div>
     </section>
@@ -161,7 +185,7 @@
         </ul>
       </div>
       <div class="wrap">
-        <p class="notice">Works with CATAN® and CATAN®: Cities &amp; Knights (sold separately). Deckhand is an unofficial fan companion and is not affiliated with or endorsed by CATAN GmbH or Catan Studio.</p>
+        <p class="notice">Works with CATAN® and CATAN®: Cities &amp; Knights (sold separately). Deckhand is an unofficial fan companion and is not affiliated with or endorsed by CATAN GmbH or Catan Studio. CATAN is a trademark of CATAN GmbH.</p>
       </div>
     </section>
   </main>

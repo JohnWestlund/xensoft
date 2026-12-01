@@ -64,7 +64,7 @@ the capture's ratio; update `width`/`height`, `alt` and the `<figcaption>`.
 policy change; add it only when the app collects nothing.
 
 **Main page** (`sites/www/index.html`): app cards keep their structure (art, icon, `h2`, one-sentence pitch,
-chips, Visit site / Support / Privacy) and their own `--accent`. One card per app, in `apps.json` order.
+chips, Visit site / Support / Privacy, and Apple's App Store badge once the app's listing is live) and their own `--accent`. One card per app, in `apps.json` order.
 
 ## Verify (every time)
 

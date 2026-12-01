@@ -146,7 +146,7 @@ glow.
 - John's voice: clear, direct and friendly, without padding. Say what something does and, when it helps, why, in
   one short sentence ("Ads help pay for it, so I kept them away from the game itself").
 - The main page's intro, titles and descriptions are more formal: what Xensoft publishes, in the third person
-  ("Xensoft publishes apps and games for iPhone and iPad, and open source software for the Mac"). It covers all
+  ("Xensoft publishes apps and games for iPhone and iPad, and software for the Mac"). It covers all
   of the work, not only the iPhone and iPad apps.
 - First person singular in the About section and on support pages ("I design, build and support…", "Email me."),
   "you" for the reader, "we" only in the legal pages (privacy policies).

@@ -206,6 +206,7 @@ p { margin: 0 0 1em; }
 .features h3 { color: var(--c); }
 .features h3::before { content: "## "; content: "## " / ""; opacity: 0.55; }
 .features p { color: var(--fg-soft); margin: 0; }
+.features p + p { margin-top: 0.7em; }
 
 .gallery-band { background: var(--scan), var(--bg-2); border-top: 1px dashed var(--line-hi); border-bottom: 1px dashed var(--line-hi); }
 .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(200px, 22vw, 240px); gap: 28px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);

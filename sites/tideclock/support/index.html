@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Support · Tide Clock</title>
+  <meta name="description" content="Help with the tide clock setup page: connecting the clock over USB, choosing tide and current stations, station files that don't pass the check, settings that don't stick, and firmware updates.">
+  <link rel="canonical" href="https://tideclock.xensoft.com/support/">
+  <meta name="theme-color" content="#3a2213">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/site.css">
+</head>
+<body data-app="tideclock">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Tide Clock</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/guide/">Guide</a>
+        <a href="/setup/">Setup</a>
+        <a href="/support/" aria-current="page">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc">
+    <h1>Support</h1>
+    <p class="lede">The clock won't connect, a station file won't pass its check, or a setting doesn't stick? Start here.</p>
+
+    <div class="card contact">
+      <p><strong>Email me.</strong> Include your computer and browser (for example "Windows 11, Chrome"), the stations you chose, and what the page said. I usually reply within a few days.</p>
+      <a class="btn" href="mailto:support@westlund.us?subject=Tide%20clock%20setup">support@westlund.us</a>
+    </div>
+
+    <h2>Connecting</h2>
+    <details class="faq">
+      <summary>What do I need?</summary>
+      <div><p>A NautiKron Tidal Lock clock running John Westlund's replacement firmware (<a href="/#firmware">how to install it</a>), a USB data cable, and Google Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Those are the browsers that can talk to USB serial devices. Firefox, Safari, Brave and every browser on an iPhone, iPad or Android device can't, and the page says so at the top when you open it in one. In any browser you can still find stations, build and check a station file, download it, and preview the display.</p></div>
+    </details>
+    <details class="faq">
+      <summary>The clock isn't in the list when I press Connect.</summary>
+      <div>
+        <p>Try these in order:</p>
+        <ul>
+          <li>Use a cable that carries data. Many charging cables don't.</li>
+          <li>Press <strong>Other port</strong>: it lists every serial device, not only the clock's kind.</li>
+          <li>Close anything else that may have the port open: a serial monitor, the Arduino IDE, or the TidalSim app. Only one program can use it at a time.</li>
+          <li>On Linux, your user needs access to serial ports, usually through the <span class="path">dialout</span> group. Log out and in again after adding it.</li>
+        </ul>
+        <p>Windows 10 and 11 and macOS need no driver.</p>
+      </div>
+    </details>
+    <details class="faq">
+      <summary>It says the clock didn't answer as the new firmware.</summary>
+      <div>
+        <p>The port answered, but not as the replacement firmware does, so the page sends nothing more to it. Either you picked another device, or the clock still runs its original firmware.</p>
+        <p>For a clock on its original firmware, the page shows the steps to install the new one. Connecting did nothing to it. The page's <strong>Restart into the bootloader</strong> button makes the original firmware erase the first 256 bytes of itself, which is expected and recoverable: the clock stays dark and shows up as a drive until you copy the new <span class="path">.uf2</span> onto it.</p>
+      </div>
+    </details>
+
+    <h2>Stations</h2>
+    <details class="faq">
+      <summary>Which stations should I choose?</summary>
+      <div>
+        <p>The tide station nearest where you watch the water, and, if you want the current shown, the current station in the same channel. The map shows where each one is around your place.</p>
+        <p>"Harmonic" stations have their own constants. "Subordinate" ones are predicted from a nearby harmonic station with NOAA's time and height corrections, and both kinds work. Current stations often have several depths (bins); the one nearest the surface is usually what you see from shore. Subordinate current stations aren't supported yet.</p>
+      </div>
+    </details>
+    <details class="faq">
+      <summary>What does "Build and check" do?</summary>
+      <div><p>It reads the stations' constants from NOAA, builds the station file the clock predicts from, then runs the clock's own code on it for a few months and compares the highs, lows, heights, currents and slack water with NOAA's own predictions. Only a file that matches closely can be sent to the clock.</p></div>
+    </details>
+    <details class="faq">
+      <summary>The check failed. What now?</summary>
+      <div><p>Try the next-nearest station. A few NOAA stations publish constants that don't reproduce their own predictions, and some subordinate stations use corrections the clock doesn't support. If NOAA was unreachable, try again later. If a station you need won't pass, email me with its ID and the table the page showed.</p></div>
+    </details>
+    <details class="faq">
+      <summary>How many years does a station file cover?</summary>
+      <div><p>The years you choose, through 2099 at most by default. Past the file's last year the clock works out the yearly corrections itself, through 2103.</p></div>
+    </details>
+    <details class="faq">
+      <summary>How do I go back to the clock's original station?</summary>
+      <div><p>Connect, then open <span class="path">Choose the stations → Go back to the clock's built-in station</span>. The clock forgets its station file and uses Roche Harbor, built into its firmware.</p></div>
+    </details>
+
+    <h2>Settings</h2>
+    <details class="faq">
+      <summary>My changes were gone after the clock restarted.</summary>
+      <div><p>Changes show on the clock at once but are kept only after you press <strong>Save on the clock</strong>. The connection panel says "Changed, not saved" until you do. Changes made with the clock's own button are saved by the clock itself.</p></div>
+    </details>
+    <details class="faq">
+      <summary>How bright can it go, and how much power does it draw?</summary>
+      <div><p>The preview shows an estimate of the LEDs' current for the frame on screen. At full brightness a bright screen can draw several watts, more than some USB ports give. The firmware always keeps the LEDs under a fixed limit of about 1 A by dimming any frame that would draw more, so there's no power setting to change. <strong>Brightness</strong> sets how bright the panel is below that.</p></div>
+    </details>
+    <details class="faq">
+      <summary>Why does the preview look different from my clock?</summary>
+      <div><p>The preview runs the clock's own code with the settings on this page, so the picture is the same, but a screen can't show LEDs the way they look in a room. The preview also uses the station you last built or opened, or a sample (Roche Harbor with Spieden Channel's current), not the one on your clock.</p></div>
+    </details>
+
+    <h2>Firmware</h2>
+    <details class="faq">
+      <summary>How do I install or update the clock's firmware?</summary>
+      <div>
+        <p>Download the <span class="path">.uf2</span> file from the <a href="/#firmware">firmware section of the home page</a>, which also has the first-install steps.</p>
+        <p>To update, connect on the <a href="/setup/">setup page</a>, open <span class="path">Connect the clock → Update the clock's firmware</span>, and press <strong>Restart into the bootloader</strong>. A drive appears; copy the new <span class="path">.uf2</span> file onto it, and the clock restarts by itself with its settings and station file kept. This firmware erases nothing when it restarts, and unplugging the clock cancels.</p>
+      </div>
+    </details>
+    <details class="faq">
+      <summary>The clock is dark and keeps showing up as a drive.</summary>
+      <div><p>It's waiting in its bootloader for firmware, which is what the original firmware does after it's asked to restart into the bootloader. Nothing is broken: copy the <span class="path">.uf2</span> from the <a href="/#firmware">home page</a> onto the drive (<span class="path">XIAO-SENSE</span> or <span class="path">Arduino</span>), and the clock restarts with it.</p></div>
+    </details>
+    <details class="faq">
+      <summary>Is this page made by NautiKron?</summary>
+      <div><p>No. It's made by John Westlund for his replacement firmware, and isn't made by, endorsed by or affiliated with NautiKron.</p></div>
+    </details>
+    <details class="faq">
+      <summary>Does the page collect any data?</summary>
+      <div><p>No. It has no accounts, ads, analytics or tracking, and keeps nothing between visits. To find stations and check files, your browser talks to NOAA directly. See the <a href="/privacy/">privacy policy</a> for details.</p></div>
+    </details>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and Mac software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Tide Clock site">
+        <h2>Tide Clock</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/support/" aria-current="page">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+</body>
+</html>

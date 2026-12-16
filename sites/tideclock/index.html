@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tide Clock · Replacement firmware for a GPS tide clock</title>
+  <meta name="description" content="Replacement firmware for the NautiKron Tidal Lock clock: it predicts tides and currents on the clock itself for any NOAA station, through 2099. Download it, and set the clock up over USB from Chrome or Edge.">
+  <link rel="canonical" href="https://tideclock.xensoft.com/">
+  <meta name="theme-color" content="#3a2213">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tide Clock">
+  <meta property="og:title" content="Tide Clock · Replacement firmware for a GPS tide clock">
+  <meta property="og:description" content="Tides and currents predicted on the clock itself, for any NOAA station, through 2099. Set it up over USB in Chrome or Edge.">
+  <meta property="og:url" content="https://tideclock.xensoft.com/">
+  <meta property="og:image" content="https://tideclock.xensoft.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/site.css">
+  <style>
+    /* Copper and sea: the clock's etched copper front, and the blue of its tide bars.
+       The shared hero and cards come from site.css; data-app="tideclock" sets the accent. */
+    :root { --copper: #e8955a; --copper-deep: #3a2213; --sea: #4f8fd6; --high: #2fd38a; --low: #e0a040; --slack: #b07ee0; }
+    .hero { background:
+      radial-gradient(60% 55% at 72% 40%, rgba(232, 149, 90, 0.18), transparent 70%),
+      radial-gradient(120% 85% at 50% 0%, #5a3418, var(--copper-deep) 50%, #160d07 80%, var(--bg)); }
+    .hero .wrap { grid-template-columns: 1fr 1fr; }
+    .hero .panel { width: 100%; height: auto; display: block; }
+    .hero .wrap > div, .hero .dev { min-width: 0; }
+
+    /* The live clock: copper front with the hour marks cut through it, the LEDs in a dark recess (as on the setup page). */
+    .dev { margin: 0; }
+    .plate { position: relative; border-radius: 14px; padding: 2.2% 3.4% 3.4%;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 235, 210, 0.05) 0 1px, transparent 1px 3px),
+        linear-gradient(160deg, #6b3818 0%, #b8693a 22%, #e3a274 40%, #c0743f 55%, #8a4a22 80%, #5e3015 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.55), inset 0 -2px 3px rgba(40, 15, 0, 0.6), 6px 6px 0 var(--black), 0 0 40px var(--glow); }
+    .marks { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); margin-bottom: 1.2%;
+      font: 700 clamp(7px, 1.05vw, 14px)/1 "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; color: #0b0604; text-align: center;
+      text-shadow: 0 1px 0 rgba(255, 214, 175, 0.45); }
+    @media (max-width: 860px) { .marks { font-size: clamp(7px, 2.3vw, 15px); } }
+    .win { background: #0c0907; border-radius: 4px; box-shadow: inset 0 2px 7px #000, inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(60, 25, 5, 0.7); }   /* the LEDs sit in a dark recess */
+    .win canvas { display: block; width: 100%; aspect-ratio: 3 / 1; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; }
+    .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+    .seg button, .tool { font: 700 0.82rem/1 var(--mono); min-height: 40px; padding: 0 12px; border-radius: 5px; border: 1px solid var(--line-hi);
+      background: rgba(5, 8, 14, 0.75); color: var(--fg-soft); cursor: pointer; }
+    .seg button:hover, .tool:hover { color: var(--fg); border-color: var(--accent); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--black); }
+    /* The clock's one button, where it is on the real clock: under the bottom edge, a little right of centre. */
+    .plate.has-button { margin-bottom: 46px; }
+    /* the tab hangs under the case at 53%; its label sits to the right, joined by a line that
+       runs up behind the tab to the case, so it still meets the tab when the tab is pushed in */
+    .hang { --tw: clamp(34px, 6vw, 52px); --tagtop: 9px; --tagmid: calc(var(--tagtop) + (0.62rem * 1.25 + 8px) / 2);
+      position: absolute; top: 100%; left: 53%; transform: translateX(calc(-1 * (8px + 6px + var(--tw) / 2))); display: flex; align-items: flex-start;
+      padding: 0 8px 4px; border: 0; background: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+    /* the tab comes out of a slot in the case: pressed, it slides up into it */
+    .hang::before { content: ""; position: absolute; top: 0; left: calc(8px + 6px + var(--tw) / 2); transform: translateX(-50%); width: calc(var(--tw) + 6px); height: 3px;
+      border-radius: 0 0 3px 3px; background: rgba(0, 0, 0, 0.75); }
+    .hang .slot { position: relative; z-index: 2; display: block; overflow: hidden; padding: 0 6px 6px; }
+    .hang .tab { display: block; width: clamp(34px, 6vw, 52px); height: clamp(9px, 1.2vw, 12px); border-radius: 0 0 7px 7px;
+      background: linear-gradient(#3a3532, #0b0a09 70%); box-shadow: 0 0 0 1px rgba(232, 149, 90, 0.7), 0 3px 5px rgba(0, 0, 0, 0.8);
+      transition: transform 0.06s; }
+    .hang:hover .tab, .hang:focus-visible .tab { box-shadow: 0 0 0 1.5px #e8955a, 0 0 9px rgba(232, 149, 90, 0.7), 0 3px 5px rgba(0, 0, 0, 0.8); }
+    .hang .tag { position: relative; z-index: 1; margin: var(--tagtop) 0 0 12px; font: 700 0.62rem/1.25 var(--mono); color: var(--fg-soft); text-align: left;
+      white-space: nowrap; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line-hi); background: var(--term-hi); }
+    .hang .tag i { font-style: normal; }
+    .hang .tag::before { content: ""; position: absolute; right: 100%; bottom: 50%; width: calc(12px + 6px + var(--tw) * 0.28); height: calc(var(--tagmid) - 1px);
+      border-left: 1px solid rgba(230, 237, 243, 0.5); border-bottom: 1px solid rgba(230, 237, 243, 0.5); }
+    @media (max-width: 600px) {
+      .hang { --tagmid: calc(var(--tagtop) + (0.62rem * 2.5 + 8px) / 2); }
+      .hang .tag span { display: block; }
+      .hang .tag i { display: none; }
+    }
+    .hang:hover .tag, .hang:focus-visible .tag { color: var(--fg); border-color: var(--accent); }
+    .hang:focus-visible { outline: none; }
+    .hang[hidden] { display: none; }
+    /* a gentle pulse until the first press, or for 30 s: here's the button */
+    @keyframes beckon { 0%, 100% { box-shadow: 0 0 0 1px rgba(232, 149, 90, 0.7), 0 3px 5px rgba(0, 0, 0, 0.8); }
+      50% { box-shadow: 0 0 0 1.5px #f0a56c, 0 0 14px 3px rgba(232, 149, 90, 0.85), 0 3px 5px rgba(0, 0, 0, 0.8); } }
+    .hang.beckon .tab { animation: beckon 2.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .hang.beckon .tab { animation: none; } }
+    .hang[data-down] .tab { transform: translateY(-70%); }
+    .devnote { margin: 12px 0 0; color: #d9e1ea; font-size: 0.84rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+    .devnote b { color: var(--fg); }
+    @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } }
+
+    .features .card:nth-child(6n+1) { --c: var(--sea); }
+    .features .card:nth-child(6n+2) { --c: var(--copper); }
+    .features .card:nth-child(6n+3) { --c: var(--high); }
+    .features .card:nth-child(6n+4) { --c: var(--low); }
+    .features .card:nth-child(6n+5) { --c: var(--slack); }
+    .features .card:nth-child(6n+6) { --c: var(--link); }
+
+    .browser-banner { margin-top: 22px; max-width: 46em; border: 2px solid var(--orange); border-radius: 8px; padding: 14px 18px; background: rgba(10, 14, 20, 0.85); }
+    .browser-banner p { margin: 0 0 8px; color: var(--fg-soft); }
+    .browser-banner .bb-title { color: var(--orange); font-weight: 800; font-size: 1.1rem; }
+    .browser-banner .bb-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
+
+    .fw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 26px; }
+    @media (max-width: 860px) { .fw { grid-template-columns: minmax(0, 1fr); } }
+    .fw .card h3 { margin-top: 0; }
+    .fw dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 14px 0 18px; font-size: 0.9rem; }
+    .fw dt { color: var(--muted); font-weight: 700; }
+    .fw dd { margin: 0; color: var(--fg-soft); }
+    .fw .sha { font: 0.78rem/1.4 var(--mono); overflow-wrap: anywhere; }
+    .fw ol { padding-left: 1.3em; color: var(--fg-soft); }
+    .fw li { margin-bottom: 0.7em; }
+    .warn { border: 2px solid var(--orange); border-radius: 8px; padding: 14px 18px; margin: 18px 0; background: color-mix(in srgb, var(--orange) 8%, var(--bg)); }
+    .warn h3 { color: var(--orange); margin: 0 0 0.4em; }
+    .warn p { color: var(--fg-soft); margin: 0 0 0.6em; }
+    .warn p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body data-app="tideclock">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Tide Clock</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/guide/">Guide</a>
+        <a href="/setup/">Setup</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="cmd" aria-hidden="true"><span class="cwd">~/tides</span> $ <span class="run">cat README</span></p>
+          <img class="icon" src="/img/icon-256.png" alt="Tide Clock icon" width="96" height="96">
+          <p class="eyebrow">Firmware for the NautiKron Tidal Lock</p>
+          <h1>Tide Clock</h1>
+          <p class="lede">Replacement firmware that turns the Tidal Lock's 24 × 8 LED panel into a tide and current clock for any NOAA station. It predicts the water on the clock itself, every second, with the time from GPS and no internet, through 2099.</p>
+          <!-- BEGIN no-data -->
+          <!-- END no-data -->
+          <div class="cta">
+            <a class="btn" href="/setup/">Open the setup page</a>
+            <a class="btn secondary" href="#firmware">Get the firmware</a>
+          </div>
+          <div class="browser-banner" id="browser-banner" role="alert" hidden></div>
+          <ul class="stats" aria-label="At a glance">
+            <li><b>24 × 8</b> LEDs</li>
+            <li><b>37</b> tide constituents</li>
+            <li><b>2099</b> last year</li>
+          </ul>
+        </div>
+        <figure class="dev" id="dev">
+        <button type="button" class="hang" id="dev-button" hidden title="Press for the next screen; hold 1 second for the menu" aria-label="Clock button: press for the next screen, hold 1 second for the menu"><span class="slot"><span class="tab"></span></span><span class="tag"><span>Clock button</span><i> · </i><span>tap / hold 1 s</span></span></button>
+        <img class="panel" id="dev-still" src="/img/panel.webp" alt="The clock's copper front with the hours etched along the top. Below, blue LED bars show today's tide hour by hour, with green highs, orange lows, violet slack water, and the sun and moon along the top row." width="1200" height="492">
+          <figcaption>
+            <div class="controls" id="dev-controls" hidden>
+              <span class="seg" id="dev-screens" role="group" aria-label="Screen">
+                <button type="button" data-mode="0" aria-pressed="true">Graph</button>
+                <button type="button" data-mode="1" aria-pressed="false">Level</button>
+                <button type="button" data-mode="2" aria-pressed="false">Next tide</button>
+                <button type="button" data-mode="3" aria-pressed="false">Clock</button>
+              </span>
+            </div>
+            <p class="devnote">Live: the clock's own firmware running in your browser, with its default settings, showing Roche Harbor and Spieden Channel right now. Press <b>Clock button</b> for the next screen, or hold it for a second for the menu. <a href="/guide/">What the colours mean</a>.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">What it does</p>
+        <h2>The tide, worked out on the clock</h2>
+        <p class="lede">The clock carries NOAA's harmonic constants for your station and adds up the tide itself, the way NOAA's own predictions are made. Nothing on the clock goes online; this site only helps you choose the station and change the settings.</p>
+        <div class="features">
+          <article class="card">
+            <h3>Today under the hour marks</h3>
+            <p>The main screen is one bar per hour from midnight to midnight, each under its etched hour: blue for the tide's height, green at high water, orange at low water, and a white bar for now.</p>
+          </article>
+          <article class="card">
+            <h3>Currents, flowing</h3>
+            <p>Add a NOAA current station and the bars carry the flood and the ebb: pulses that run up or down at the current's speed, or one of three calmer styles. Violet marks slack water.</p>
+          </article>
+          <article class="card">
+            <h3>Sun and moon</h3>
+            <p>The top row is the sky: sunrise, sunset, moonrise and moonset, and when each is up, with the moon's glow following its phase. Worked out on the clock for its own position.</p>
+          </article>
+          <article class="card">
+            <h3>Four screens, one button</h3>
+            <p>The tide graph, the water level, the next tide, and the clock with the moon. Tap the button for the next screen, or hold it for the menu; the clock can also turn the screens by itself.</p>
+          </article>
+          <article class="card">
+            <h3>Any station, any year to 2099</h3>
+            <p>Any NOAA tide station, reference or subordinate, and any harmonic current station. The setup page builds the station file in your browser and checks it against NOAA's own predictions before it goes on the clock.</p>
+          </article>
+          <article class="card">
+            <h3>Time from the sky</h3>
+            <p>GPS sets the time and the position. Choose the time zone on the clock (Pacific to Hawaii, or UTC), with daylight saving time handled for you (Arizona and Hawaii keep standard time). Until it has a fix, the clock says it's waiting for GPS.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <div class="wrap">
+        <p class="eyebrow">Setup page</p>
+        <h2>Stations and settings, over USB</h2>
+        <p class="lede">The <a href="/setup/">setup page</a> finds the NOAA stations near you, builds and checks a station file, shows the clock's own display with your settings, and sends it all to the clock over a USB cable. It works in Google Chrome and Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Phones, tablets, Firefox and Safari can do everything except talk to the clock.</p>
+        <div class="cta">
+          <a class="btn" href="/setup/">Open the setup page</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="firmware" aria-labelledby="firmware-title">
+      <div class="wrap">
+        <p class="eyebrow">Firmware</p>
+        <h2 id="firmware-title">Install the firmware</h2>
+        <p class="lede">The clock runs a Seeed XIAO SAMD21 board, which installs firmware by copying a <span class="path">.uf2</span> file onto a drive it shows on your computer. Nothing to install on the computer.</p>
+        <div class="fw">
+          <div class="card">
+            <h3>Tide Clock firmware 1.5</h3>
+            <dl>
+              <dt>File</dt><dd><a href="/firmware/tide-clock-1.5-948e866.uf2" download>tide-clock-1.5-948e866.uf2</a></dd>
+              <dt>Built</dt><dd>December 16, 2026, from source 948e866</dd>
+              <dt>Size</dt><dd>103.5 KB (105,984 bytes)</dd>
+              <dt>SHA-256</dt><dd class="sha">560e930c02e4a303d7e59427f68823f2e843b5063533a59efbbc7ba8c4d5b7f4</dd>
+            </dl>
+            <a class="btn" href="/firmware/tide-clock-1.5-948e866.uf2" download>Download the firmware</a>
+            <p class="notice" style="margin-top:14px">The clock shows its version in its menu, under <span class="path">INFO</span>. The firmware is made by John Westlund and isn't made by, endorsed by or affiliated with NautiKron. This site doesn't offer NautiKron's original firmware.</p>
+          </div>
+          <div>
+            <div class="warn" role="note">
+              <h3>The first install replaces the original firmware</h3>
+              <p>Connecting the clock to the setup page is safe with any firmware: the page only asks the clock who it is.</p>
+              <p>Installing is what changes things: the original firmware stops working as soon as the clock restarts to take the new one. That's normal. The display may freeze or go dark until the new firmware is on, then the clock works again. If the install is interrupted, plug the clock back in and run it again: the clock waits in its bootloader until it has new firmware.</p>
+              <p>Once this firmware is on, updating is routine: the display freezes for a few seconds, flashes once, and carries on with your settings and station file.</p>
+            </div>
+            <h3>Install or update from the setup page</h3>
+            <ol>
+              <li>Plug the clock into a computer with a USB data cable (some cables carry power only).</li>
+              <li>Open the <a href="/setup/">setup page</a> in Chrome or Edge and connect.</li>
+              <li>A clock on its original firmware, or on an older version of this one, gets an install button there. Press it and keep the clock plugged in: the page installs this firmware and connects to the clock again.</li>
+              <li>The clock waits for GPS; give it a view of the sky.</li>
+            </ol>
+            <h3>By hand</h3>
+            <ol>
+              <li>Download the <span class="path">.uf2</span> file above.</li>
+              <li>Restart the clock into its bootloader: on the setup page, under <span class="path">Reinstall the firmware, or install it by hand</span>.</li>
+              <li>A drive named <span class="path">Arduino</span> or <span class="path">XIAO-SENSE</span> appears. Copy the file onto it. The clock restarts by itself with the new firmware.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and Mac software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Tide Clock site">
+        <h2>Tide Clock</h2>
+        <ul>
+          <li><a href="/" aria-current="page">Home</a></li>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+  <script type="module" src="/js/08b50c544f/home.js"></script>
+</body>
+</html>

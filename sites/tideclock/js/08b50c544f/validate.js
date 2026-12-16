@@ -1,0 +1,168 @@
+// Checks a pack against NOAA's own predictions, as tidepack.py validate does:
+// the core (core.wasm, the clock's own code) predicts, NOAA answers, and the
+// differences must stay small. Same tests and thresholds as tidepack.py.
+import { info as packInfo } from "./pack.js";
+
+const rms = (x) => (x.length ? Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length) : NaN);
+const maxAbs = (x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+const r = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+
+function monthSpan(y, m) {
+  const start = Date.UTC(y, m - 1, 1) / 1000;
+  return [start, Date.UTC(y, m, 1) / 1000];
+}
+
+export function defaultMonths(first, last) {
+  const mid = Math.floor((first + last) / 2);
+  return [...new Set([`${first}-06`, `${mid}-01`, `${last}-11`])].sort();
+}
+
+/** The core's predictions, as tools/cli/tidecli.c prints them. */
+function six(core, a, b, fn) {
+  const out = new Map();
+  for (let t = a; t <= b; t += 360) out.set(t, fn(t));
+  return out;
+}
+/** The core's maximum floods and ebbs in [a, b): [[t, knots, "flood"|"ebb"]], to 30 s. */
+function maxima(core, a, b) {
+  const out = [];
+  const v = (t) => core.pack.current(t);
+  let p0 = v(a - 300), p1 = v(a);
+  for (let t = a; t < b; t += 300) {
+    const p2 = v(t + 300);
+    const flood = p1 > 0 && p1 >= p0 && p1 > p2, ebb = p1 < 0 && p1 <= p0 && p1 < p2;
+    if (flood || ebb) {
+      let lo = t - 300, hi = t + 300;                        // ternary search on the speed
+      const s = (x) => (flood ? v(x) : -v(x));
+      while (hi - lo > 30) {
+        const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+        if (s(m1) < s(m2)) lo = m1; else hi = m2;
+      }
+      const tm = Math.round((lo + hi) / 2);
+      out.push([tm, v(tm), flood ? "flood" : "ebb"]);
+    }
+    p0 = p1; p1 = p2;
+  }
+  return out;
+}
+
+function hilo(core, a, b) {
+  const out = [];
+  for (let t = a, e; (e = core.pack.event(t)) && e.t <= b; t = e.t) out.push([e.t, e.ft, e.high ? "H" : "L"]);
+  return out;
+}
+function slacks(core, a, b) {
+  const out = [];
+  for (let t = a, s; t < b && (s = core.pack.slack(t, b - t)); t = s.t + 60) out.push(s.t);
+  return out;
+}
+
+/**
+ * {passed, tide: {...}, current: {...}|null, skipped: [...], months}.
+ * NOAA has predictions only for some years ahead; months outside them are skipped.
+ */
+export async function validate(noaa, core, blob, { months = null, progress = () => {} } = {}) {
+  const inf = packInfo(blob);
+  const why = core.pack.load(blob);
+  if (why) throw new Error(`The clock's code refuses this file: ${why}`);
+  const [first, last] = inf.years;
+  months = months || defaultMonths(first, last);
+  const sub = inf.tide.kind === "subordinate";
+  const tide = { height: [], time_min: [], events: 0, missing: 0, extra: 0 };
+  const cur = inf.current
+    ? { kn: [], slack_min: [], slack_missing: 0, slack_extra: 0, max_min: [], max_kn: [], max_missing: 0 }
+    : null;
+  const subCur = inf.current?.kind === "subordinate";
+  const skipped = [];
+  for (const ym of months) {
+    const [y, m] = ym.split("-").map(Number);
+    progress(`Comparing ${ym} with NOAA's predictions`);
+    const [start, end] = monthSpan(y, m);
+    if (!(y >= first && y <= last)) { skipped.push(`${ym}: outside the file's years`); continue; }
+    const hl = await noaa.tidePredictions(inf.tide.id, "hilo", y, m);
+    if (hl === null) { skipped.push(`${ym}: NOAA has no predictions`); continue; }
+    if (!sub) {
+      const theirs = (await noaa.tidePredictions(inf.tide.id, "6", y, m)) || [];
+      const mine = six(core, start, end - 360, (t) => core.pack.height(t));
+      for (const [t, v] of theirs) if (mine.has(t)) tide.height.push(mine.get(t) - v);
+    }
+    const ev = hilo(core, start - 6 * 3600, end + 6 * 3600);
+    const used = new Set();
+    for (const [t, v, k] of hl) {
+      let best = null;
+      ev.forEach(([u, , kk], i) => {
+        if (kk === k && Math.abs(u - t) <= 7200 && (!best || Math.abs(u - t) < best[0])) best = [Math.abs(u - t), i];
+      });
+      if (!best) { tide.missing++; continue; }
+      const i = best[1];
+      used.add(i);
+      tide.time_min.push((ev[i][0] - t) / 60);
+      if (sub) tide.height.push(ev[i][1] - v);
+    }
+    tide.events += hl.length;
+    if (hl.length) {
+      tide.extra += ev.filter(([u], i) => u >= hl[0][0] && u <= hl[hl.length - 1][0] && !used.has(i)).length;
+    }
+    if (cur) {
+      const c = inf.current;
+      // NOAA has 6-minute currents only for harmonic stations; a subordinate one has only its events
+      const theirs = subCur ? null : await noaa.currentPredictions(c.id, c.bin, y, m);
+      if (theirs) {
+        const mine = six(core, start, end - 360, (t) => core.pack.current(t));
+        for (const [t, v] of theirs) if (mine.has(t)) cur.kn.push(mine.get(t) - v);
+      }
+      const evs = (await noaa.currentEvents(c.id, c.bin, y, m)) || [];
+      const mx = evs.filter(([, , k]) => k === "flood" || k === "ebb");
+      if (mx.length) {
+        const ours = maxima(core, start - 3 * 3600, end + 3 * 3600);
+        for (const [t, kn, k] of mx) {
+          let best = null;
+          for (const [u, w, kk] of ours) if (kk === k && Math.abs(u - t) <= 7200 && (!best || Math.abs(u - t) < Math.abs(best[0] - t))) best = [u, w];
+          if (!best) { cur.max_missing++; continue; }
+          cur.max_min.push((best[0] - t) / 60);
+          cur.max_kn.push(best[1] - kn);
+        }
+      }
+      const ts = evs.filter(([, , k]) => k === "slack").map(([t]) => t);
+      if (ts && ts.length) {
+        const ours = slacks(core, start, end);
+        const u2 = new Set();
+        for (const t of ts) {
+          let best = null;
+          ours.forEach((u, i) => {
+            if (Math.abs(u - t) <= 3600 && (!best || Math.abs(u - t) < best[0])) best = [Math.abs(u - t), i];
+          });
+          if (!best) { cur.slack_missing++; continue; }
+          u2.add(best[1]);
+          cur.slack_min.push((ours[best[1]] - t) / 60);
+        }
+        cur.slack_extra += ours.filter((u, i) => u >= ts[0] && u <= ts[ts.length - 1] && !u2.has(i)).length;
+      }
+    }
+  }
+  const summary = {
+    height_rms_ft: r(rms(tide.height), 4), height_max_ft: r(maxAbs(tide.height), 4),
+    time_rms_min: r(rms(tide.time_min), 2), time_max_min: r(maxAbs(tide.time_min), 2),
+    events: tide.events, missing: tide.missing, extra: tide.extra, six_minute: !sub,
+  };
+  let passed = summary.height_rms_ft < 0.1 && summary.time_max_min < 5
+    && summary.missing <= 2 && summary.extra <= 2 && tide.events > 0;
+  let current = null;
+  if (cur) {
+    current = {
+      rms_kn: r(rms(cur.kn), 4), max_kn: r(maxAbs(cur.kn), 4), samples: cur.kn.length,
+      slacks: cur.slack_min.length, slack_rms_min: r(rms(cur.slack_min), 2),
+      slack_max_min: r(maxAbs(cur.slack_min), 2),
+      slack_missing: cur.slack_missing, slack_extra: cur.slack_extra,
+      maxima: cur.max_min.length, max_time_rms_min: r(rms(cur.max_min), 2), max_time_max_min: r(maxAbs(cur.max_min), 2),
+      max_speed_rms_kn: r(rms(cur.max_kn), 3), max_speed_max_kn: r(maxAbs(cur.max_kn), 3), max_missing: cur.max_missing,
+      six_minute: !subCur,
+    };
+    passed = passed && cur.slack_min.length > 0
+      && current.slack_max_min < 5 && cur.slack_missing <= 2 && cur.slack_extra <= 2;
+    // a harmonic station is checked every 6 minutes; a subordinate one at its maxima
+    if (subCur) passed = passed && cur.max_kn.length > 0 && rms(cur.max_kn) < 0.1 && current.max_time_rms_min < 10;
+    else passed = passed && cur.kn.length > 0 && rms(cur.kn) < 0.1;
+  }
+  return { pack: inf, months, skipped, tide: summary, current, passed };
+}

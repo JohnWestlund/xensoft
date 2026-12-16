@@ -2,3 +2,5 @@ build/
 .DS_Store
 node_modules/
 deploy.env
+# the Tide Clock station map: copied in by web/sync-site.sh, not kept in git
+sites/tideclock/map/

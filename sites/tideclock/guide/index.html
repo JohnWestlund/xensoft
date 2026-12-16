@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tide Clock · User guide: reading the clock</title>
+  <meta name="description" content="How to read the Tide Clock firmware on the NautiKron Tidal Lock: what every colour on the tide graph means, the sun and moon along the top row, and the water level, next tide and clock screens at different points in the tide.">
+  <link rel="canonical" href="https://tideclock.xensoft.com/guide/">
+  <meta name="theme-color" content="#3a2213">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tide Clock">
+  <meta property="og:title" content="Tide Clock · User guide">
+  <meta property="og:description" content="What every colour on the clock means, and what each screen shows.">
+  <meta property="og:url" content="https://tideclock.xensoft.com/guide/">
+  <meta property="og:image" content="https://tideclock.xensoft.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/shared/site.css">
+  <style>
+    :root { --copper: #e8955a; --sea: #4f8fd6; }
+    .intro { padding-top: clamp(28px, 5vw, 56px); padding-bottom: 8px; }
+    .intro h1 { color: var(--accent); text-shadow: 4px 4px 0 var(--black), 0 0 30px var(--glow); margin-bottom: 0.25em; font-size: clamp(2rem, 5.4vw, 3.4rem); }
+    .intro h1::after { content: ""; display: inline-block; width: 0.52em; height: 0.92em; margin-left: 0.12em; vertical-align: -0.08em; background: var(--accent); box-shadow: 0 0 14px var(--glow); animation: blink 1.1s steps(1) infinite; }
+    .section { padding: clamp(36px, 6vw, 64px) 0; }
+    .section + .section { border-top: 1px solid var(--line); }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0 0; padding: 0; list-style: none; font: 600 0.9rem/1.4 var(--mono); }
+    .toc a { color: var(--fg-soft); }
+    .graph-dev { max-width: 980px; margin: 26px auto 0; }
+    .note { color: var(--muted); font-size: 0.88rem; }
+
+    /* The live clock: copper front with the hour marks cut through it, the LEDs in a dark recess (as on the setup page). */
+    .dev { margin: 0; }
+    .plate { position: relative; border-radius: 14px; padding: 2.2% 3.4% 3.4%;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 235, 210, 0.05) 0 1px, transparent 1px 3px),
+        linear-gradient(160deg, #6b3818 0%, #b8693a 22%, #e3a274 40%, #c0743f 55%, #8a4a22 80%, #5e3015 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.55), inset 0 -2px 3px rgba(40, 15, 0, 0.6), 6px 6px 0 var(--black), 0 0 40px var(--glow); }
+    .marks { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); margin-bottom: 1.2%;
+      font: 700 clamp(7px, 1.05vw, 14px)/1 "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; color: #0b0604; text-align: center;
+      text-shadow: 0 1px 0 rgba(255, 214, 175, 0.45); }
+    @media (max-width: 860px) { .marks { font-size: clamp(7px, 2.3vw, 15px); } }
+    .win { background: #0c0907; border-radius: 4px; box-shadow: inset 0 2px 7px #000, inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(60, 25, 5, 0.7); }   /* the LEDs sit in a dark recess */
+    .win canvas { display: block; width: 100%; aspect-ratio: 3 / 1; }
+
+    .dev { position: relative; }
+    /* the sky row's brackets: three rows over the 24 columns, lined up with the LEDs (the plate's 3.4% padding) */
+    .sky { padding: 0 3.4%; margin-bottom: 8px; display: grid; gap: 4px; }
+    .skyrow { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); height: 26px; }
+    .skyrow span { position: relative; grid-row: 1; align-self: end; height: 9px; margin: 0 2px; border: 2px solid var(--k); border-bottom: 0; border-radius: 3px 3px 0 0; }
+    .skyrow b { position: absolute; left: -2px; right: -2px; bottom: 11px; color: var(--k); font: 700 0.72rem/1 var(--mono); text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .skyrow.sun { --k: #e8a54a; } .skyrow.moon { --k: #c3c7d6; } .skyrow.none { --k: #6f7d8c; }
+    .tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; display: grid; gap: 2px; min-width: 12em; max-width: 18em;
+      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line-hi); background: var(--term-hi); color: var(--fg-soft); font-size: 0.8rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+    .tip b { color: var(--fg); }
+    .tip[hidden] { display: none; }
+    .win canvas { cursor: crosshair; touch-action: pan-y; }
+    .daynote { margin: 12px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+    /* the colour key */
+    .key { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 4px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+    .k { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 8px; border-radius: 6px; cursor: default; }
+    .k:hover, .k:focus-visible { background: var(--term-hi); outline: 1px solid var(--line-hi); }
+    .k b { display: block; color: var(--fg); font-size: 0.92rem; }
+    .k span span { color: var(--fg-soft); font-size: 0.84rem; }
+    .leds { display: flex; gap: 3px; padding-top: 2px; }
+    .led { display: block; width: 22px; height: 22px; border-radius: 5px; background: var(--c); box-shadow: 0 0 9px color-mix(in srgb, var(--c) 70%, transparent), 0 0 0 3px #050505; }
+    .led.off { background: #121416; box-shadow: 0 0 0 3px #050505; }
+
+    /* the screens, one at a time */
+    .car { margin-top: 22px; }
+    .car[hidden] { display: none; }
+    .car-stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(8px, 2vw, 18px); align-items: center; }
+    .arrow { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line-hi); background: var(--term); color: var(--fg); font: 700 1.3rem/1 var(--mono); cursor: pointer; }
+    .arrow:hover, .arrow:focus-visible { border-color: var(--accent); color: var(--accent); }
+    .car-text { max-width: 46em; margin: 22px auto 0; text-align: center; min-height: 9em; }
+    .car-text h3 { margin: 0 0 0.3em; }
+    .car-text p { color: var(--fg-soft); margin: 0; }
+    .count { color: var(--muted); font: 600 0.8rem/1 var(--mono); margin: 0 0 8px; }
+    .dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; margin-top: 14px; }
+    .dots button { width: 28px; height: 28px; border: 0; background: none; cursor: pointer; padding: 0; }
+    .dots button::before { content: ""; display: block; width: 10px; height: 10px; margin: auto; border-radius: 50%; background: var(--line-hi); }
+    .dots button[aria-current="true"]::before { background: var(--accent); box-shadow: 0 0 8px var(--glow); }
+    @media (max-width: 600px) {
+      .car-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .car-stage .dev { grid-column: 1 / -1; grid-row: 1; }
+      .arrow { justify-self: center; }
+    }
+
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin-top: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--term-hi); color: var(--fg); font-family: var(--mono); font-size: 0.82rem; }
+    td:first-child { font-family: var(--mono); font-weight: 700; white-space: nowrap; color: var(--fg); }
+    td { color: var(--fg-soft); }
+    .tw { overflow-x: auto; }
+    @media (max-width: 600px) { td:first-child { white-space: normal; } }
+  </style>
+</head>
+<body data-app="tideclock">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Tide Clock</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/guide/" aria-current="page">Guide</a>
+        <a href="/setup/">Setup</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap intro">
+      <p class="cmd" aria-hidden="true"><span class="cwd">~/tides</span> $ <span class="run">man tide-clock</span></p>
+      <h1>Reading the clock</h1>
+      <p class="lede">What every colour on the panel means, and what each screen shows. The panels on this page are the clock's own firmware running in your browser, with the sample station: Roche Harbor tides and Spieden Channel currents, in Pacific time.</p>
+      <ul class="toc">
+        <li><a href="#graph">The tide graph</a></li>
+        <li><a href="#sky">The sky row</a></li>
+        <li><a href="#screens">The other screens</a></li>
+        <li><a href="#button">The button and menu</a></li>
+      </ul>
+      <noscript><p class="notice">The live panels on this page need JavaScript.</p></noscript>
+    </div>
+
+    <section class="section" id="graph" aria-labelledby="graph-h">
+      <div class="wrap">
+        <p class="eyebrow">The main screen</p>
+        <h2 id="graph-h">The tide graph</h2>
+        <p class="lede">Today from midnight to midnight, one column per hour, each under its hour mark on the copper: the first <b>12</b> is midnight, the middle <b>12</b> is noon, and each dot is an odd hour. The height of each bar is the tide predicted for the middle of that hour.</p>
+        <figure class="dev graph-dev" id="g-dev">
+          <div class="sky" id="g-sky" aria-label="When the sun and the moon are up today"></div>
+          <div class="tip" id="g-tip" role="status" hidden></div>
+          <figcaption>
+            <p class="daynote">Live, <span id="g-day">today</span>. Point at any LED to see what it is and that hour's tide; point at an entry in the key below to light up only its LEDs.</p>
+          </figcaption>
+        </figure>
+        <h3 style="margin-top:30px">The colours</h3>
+        <ul class="key" id="g-key" aria-label="Colour key"></ul>
+        <h3 id="sky" style="margin-top:36px">The sky row</h3>
+        <p>The top row shows the sky at the middle of each hour, and the brackets above the panel show the same for today: when the sun is up, when the moon is up, and when neither is. Sunrise and sunset come first, then moonrise and moonset, then the sun being up, then the moon. So while both are up the row shows the sun, and the moon shows only in the hour it rises or sets. The moon's glow follows its phase: about a fifth of its full brightness at new moon, and full at full moon, so near new moon its hours can look dark at low brightness.</p>
+        <p class="note">The menu's SKY ROW item can show the sun only, the moon only, or neither: the bars then get all eight rows. With no current station the slack marks and pulses are left out, whatever the menu says.</p>
+      </div>
+    </section>
+
+    <section class="section" id="screens" aria-labelledby="screens-h">
+      <div class="wrap">
+        <p class="eyebrow">Water level, next tide, clock</p>
+        <h2 id="screens-h">The other screens</h2>
+        <p class="lede">A short press on the clock's button shows the next screen, and the clock also turns them by itself every 30 seconds by default (ROTATE SCREENS in the menu). Which screens take part is set in the menu (SCREENS): all four on a new clock. Here they are through one tide on 16 December 2026, from the morning's low water to the evening's.</p>
+        <div class="car" id="s-car" role="region" aria-roledescription="carousel" aria-label="The clock's screens" tabindex="0" hidden>
+          <div class="car-stage">
+            <button type="button" class="arrow" id="s-prev" aria-label="Previous example">&larr;</button>
+            <figure class="dev" id="s-dev"></figure>
+            <button type="button" class="arrow" id="s-next" aria-label="Next example">&rarr;</button>
+          </div>
+          <div class="car-text" aria-live="polite">
+            <p class="count" id="s-count"></p>
+            <h3 id="s-title"></h3>
+            <p id="s-text"></p>
+          </div>
+          <div class="dots" id="s-dots" role="group" aria-label="Examples"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="button" aria-labelledby="button-h">
+      <div class="wrap">
+        <p class="eyebrow">One button</p>
+        <h2 id="button-h">The button and menu</h2>
+        <p class="lede">A short press (under 0.6 s) shows the next screen. Hold it and amber fills the bottom row: after a second it's full and the menu opens. In the menu, a short press goes to the next item and a long press changes it; holding on past 4 seconds leaves without changing anything. Left alone, the menu closes after 30 seconds. You can try it with the button under the clock on the <a href="/">home page</a>, and change every setting from the <a href="/setup/">setup page</a> too.</p>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Item</th><th>Values</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td>ZONE</td><td>PT, MT, AZ, CT, ET, AKT, HT, UTC</td><td>The time zone for every time shown, with daylight saving time (Arizona and Hawaii keep standard time).</td></tr>
+              <tr><td>BRIGHTNESS</td><td>5 to 100 %</td><td>How bright every LED is. Shows the tide graph while you choose.</td></tr>
+              <tr><td>SCREENS</td><td>GRAPH, LEVEL, NEXT, CLOCK, DONE</td><td>Each screen with a green check if it's in the rotation or a red cross if not. A long press switches it.</td></tr>
+              <tr><td>ROTATE SCREENS</td><td>PRESS, 10 s to 15 min</td><td>How long each screen stays up before the next (30 s by default). PRESS: only the button changes screens.</td></tr>
+              <tr><td>GRAPH SPAN</td><td>DAY, ROLL</td><td>DAY: midnight to midnight, under the hour marks. ROLL: a moving 24 hours, with now always in the same column.</td></tr>
+              <tr><td>PAST HOURS</td><td>0 to 12 h</td><td>The rolling graph only: how many hours before now it shows.</td></tr>
+              <tr><td>SKY ROW</td><td>ALL, SUN, MOON, OFF</td><td>What the graph's top row shows.</td></tr>
+              <tr><td>SLACK MARKS</td><td>ON, OFF</td><td>Violet slack marks on the graph and the next-tide screen.</td></tr>
+              <tr><td>FLOW STYLE</td><td>OFF, SUBTLE, FULL, TOP, TOP SLOW</td><td>How the graph shows the current: pulses up and down the bars (FULL, or one faint dot with SUBTLE), or the bars' top LEDs slowly brightening (TOP, TOP SLOW).</td></tr>
+              <tr><td>PARTIAL TOPS</td><td>ON, OFF</td><td>Part-lit bar tops; OFF rounds each bar to whole LEDs.</td></tr>
+              <tr><td>12/24 HOUR</td><td>12H, 24H</td><td>The clock and the tide times.</td></tr>
+              <tr><td>MOON PHASE</td><td>ON, OFF</td><td>The moon beside the clock.</td></tr>
+              <tr><td>TEXT SPEED</td><td>SLOW, MEDIUM, FAST</td><td>How fast longer text scrolls.</td></tr>
+              <tr><td>INFO</td><td></td><td>The station, the GPS fix, the LED current and the firmware version.</td></tr>
+              <tr><td>RESET ALL</td><td>NO, YES</td><td>Every setting back to its default.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and Mac software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Tide Clock site">
+        <h2>Tide Clock</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+  <script type="module" src="/js/08b50c544f/guide.js"></script>
+</body>
+</html>

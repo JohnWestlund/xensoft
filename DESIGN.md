@@ -120,6 +120,7 @@ and privacy pages match the home page:
 | Deckhand | `#e8b44a` gold | `#7cc4ea` | `#0e3a5c` navy | `#0e3a5c` |
 | Backing Up | `#5cc8ee` water | `#8fdcf5` | `#1f6f8c` | `#2a86a8` |
 | Moonbubble | `#ffd27a` moon gold | `#c9b8ff` lilac | `#2a2466` night indigo | `#1d1a4f` |
+| Tide Clock | `#e8955a` copper | `#6fd3c4` sea green | `#3a2213` dark copper | `#3a2213` |
 
 xensoft.com's pages and the 404 use `theme-color` `#1a2331` (the top bar). A new app adds its own `body[data-app="<site>"]` line to `site.css` (accent ≥ 4.5:1 against `--term` and with
 `--on-accent` on it; link ≥ 4.5:1 on `--bg`). Its home page `<style>` may add more of the app's own colors as

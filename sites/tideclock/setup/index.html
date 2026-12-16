@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tide Clock · Set up a GPS tide clock over USB</title>
+  <meta name="description" content="Choose NOAA tide and current stations for a GPS tide clock, preview its LED panel with your settings, and send both to the clock over USB from Chrome or Edge.">
+  <link rel="canonical" href="https://tideclock.xensoft.com/setup/">
+  <meta name="theme-color" content="#3a2213">
+  <meta name="tide-firmware" content="1.5" data-file="/firmware/tide-clock-1.5-948e866.uf2">
+  <meta property="og:title" content="Tide Clock setup">
+  <meta property="og:description" content="Choose tide and current stations, preview the LED panel and change the clock's settings over USB.">
+  <meta property="og:image" content="https://tideclock.xensoft.com/img/og.jpg">
+  <meta property="og:url" content="https://tideclock.xensoft.com/setup/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/site.css">
+  <link rel="modulepreload" href="/js/08b50c544f/app.js">
+  <style>
+    .intro { padding-top: clamp(28px, 5vw, 56px); padding-bottom: 8px; }
+    .intro h1 { color: var(--accent); text-shadow: 4px 4px 0 var(--black), 0 0 30px var(--glow); margin-bottom: 0.25em; font-size: clamp(2rem, 5.4vw, 3.4rem); }
+    .intro h1::after { content: ""; display: inline-block; width: 0.52em; height: 0.92em; margin-left: 0.12em; vertical-align: -0.08em; background: var(--accent); box-shadow: 0 0 14px var(--glow); animation: blink 1.1s steps(1) infinite; }
+    @media (prefers-reduced-motion: reduce) { .intro h1::after { animation: none; } }
+    .intro .notice { margin-top: 10px; }
+
+    /* Two columns: the steps, and the preview beside them (on top on narrow screens). */
+    .app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 28px; align-items: start; padding-top: 24px; padding-bottom: 72px; }
+    .app > .preview { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 72px; }
+    .app > .card { grid-column: 1; }
+    @media (max-width: 960px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .app > .preview { grid-column: 1; grid-row: auto; position: static; }
+      .app > .card { grid-column: 1; }
+    }
+    .card h2 { font-size: 1.3rem; margin-bottom: 0.4em; }
+    .card h2::before { content: "$ "; content: "$ " / ""; color: var(--accent); }
+    .card h3 { font-size: 1rem; margin: 1.2em 0 0.5em; color: var(--fg); }
+    .card p, .card li { color: var(--fg-soft); }
+    .step { counter-increment: step; }
+
+    /* The clock: copper front with the hour marks cut through it, the LEDs in a dark recess. */
+    .dev { margin: 0; }
+    .plate { position: relative; border-radius: 14px; padding: 2.2% 3.4% 3.4%;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 235, 210, 0.05) 0 1px, transparent 1px 3px),
+        linear-gradient(160deg, #6b3818 0%, #b8693a 22%, #e3a274 40%, #c0743f 55%, #8a4a22 80%, #5e3015 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.55), inset 0 -2px 3px rgba(40, 15, 0, 0.6), 6px 6px 0 var(--black), 0 0 40px var(--glow); }
+    .marks { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); margin-bottom: 1.2%;
+      font: 700 clamp(8px, 1.3vw, 15px)/1 "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; color: #0b0604; text-align: center;
+      text-shadow: 0 1px 0 rgba(255, 214, 175, 0.45); }
+    @media (max-width: 960px) { .marks { font-size: clamp(7px, 2.3vw, 15px); } }
+    .win { background: #0c0907; border-radius: 4px; box-shadow: inset 0 2px 7px #000, inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(60, 25, 5, 0.7); }   /* the LEDs sit in a dark recess */
+    .win canvas { display: block; width: 100%; aspect-ratio: 3 / 1; }
+    .dev figcaption { margin-top: 14px; color: var(--muted); font-size: 0.88rem; }
+    .dev figcaption b { color: var(--fg); }
+    .readout { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+    .controls .label { color: var(--muted); font-size: 0.82rem; margin-right: 2px; }
+    .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+    .seg button, .tool { font: 700 0.82rem/1 var(--mono); min-height: 40px; padding: 0 12px; border-radius: 5px; border: 1px solid var(--line-hi);
+      background: var(--term-hi); color: var(--fg-soft); cursor: pointer; }
+    .seg button:hover, .tool:hover { color: var(--fg); border-color: var(--accent); }
+    .seg button:disabled { opacity: 0.35; cursor: not-allowed; border-style: dashed; }
+    .seg button:disabled:hover { color: var(--fg-soft); border-color: var(--line-hi); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--black); }
+    /* The clock's one button, where it is on the real clock: under the bottom edge, a little right of centre. */
+    .plate.has-button { margin-bottom: 46px; }
+    /* the tab hangs under the case at 53%; its label sits to the right, joined by a line that
+       runs up behind the tab to the case, so it still meets the tab when the tab is pushed in */
+    .hang { --tw: clamp(34px, 6vw, 52px); --tagtop: 9px; --tagmid: calc(var(--tagtop) + (0.62rem * 1.25 + 8px) / 2);
+      position: absolute; top: 100%; left: 53%; transform: translateX(calc(-1 * (8px + 6px + var(--tw) / 2))); display: flex; align-items: flex-start;
+      padding: 0 8px 4px; border: 0; background: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+    /* the tab comes out of a slot in the case: pressed, it slides up into it */
+    .hang::before { content: ""; position: absolute; top: 0; left: calc(8px + 6px + var(--tw) / 2); transform: translateX(-50%); width: calc(var(--tw) + 6px); height: 3px;
+      border-radius: 0 0 3px 3px; background: rgba(0, 0, 0, 0.75); }
+    .hang .slot { position: relative; z-index: 2; display: block; overflow: hidden; padding: 0 6px 6px; }
+    .hang .tab { display: block; width: clamp(34px, 6vw, 52px); height: clamp(9px, 1.2vw, 12px); border-radius: 0 0 7px 7px;
+      background: linear-gradient(#3a3532, #0b0a09 70%); box-shadow: 0 0 0 1px rgba(232, 149, 90, 0.7), 0 3px 5px rgba(0, 0, 0, 0.8);
+      transition: transform 0.06s; }
+    .hang:hover .tab, .hang:focus-visible .tab { box-shadow: 0 0 0 1.5px #e8955a, 0 0 9px rgba(232, 149, 90, 0.7), 0 3px 5px rgba(0, 0, 0, 0.8); }
+    .hang .tag { position: relative; z-index: 1; margin: var(--tagtop) 0 0 12px; font: 700 0.62rem/1.25 var(--mono); color: var(--fg-soft); text-align: left;
+      white-space: nowrap; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line-hi); background: var(--term-hi); }
+    .hang .tag i { font-style: normal; }
+    .hang .tag::before { content: ""; position: absolute; right: 100%; bottom: 50%; width: calc(12px + 6px + var(--tw) * 0.28); height: calc(var(--tagmid) - 1px);
+      border-left: 1px solid rgba(230, 237, 243, 0.5); border-bottom: 1px solid rgba(230, 237, 243, 0.5); }
+    @media (max-width: 600px) {
+      .hang { --tagmid: calc(var(--tagtop) + (0.62rem * 2.5 + 8px) / 2); }
+      .hang .tag span { display: block; }
+      .hang .tag i { display: none; }
+    }
+    .hang:hover .tag, .hang:focus-visible .tag { color: var(--fg); border-color: var(--accent); }
+    .hang:focus-visible { outline: none; }
+    .hang[hidden] { display: none; }
+    /* a gentle pulse until the first press, or for 30 s: here's the button */
+    @keyframes beckon { 0%, 100% { box-shadow: 0 0 0 1px rgba(232, 149, 90, 0.7), 0 3px 5px rgba(0, 0, 0, 0.8); }
+      50% { box-shadow: 0 0 0 1.5px #f0a56c, 0 0 14px 3px rgba(232, 149, 90, 0.85), 0 3px 5px rgba(0, 0, 0, 0.8); } }
+    .hang.beckon .tab { animation: beckon 2.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .hang.beckon .tab { animation: none; } }
+    .hang[data-down] .tab { transform: translateY(-70%); }
+
+    /* Forms */
+    .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+    label.f { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    label.f.grow { flex: 1 1 180px; }
+    input[type="text"], input[type="number"], select {
+      font: 600 0.92rem/1.2 var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line-hi);
+      border-radius: 6px; min-height: 40px; padding: 6px 10px; width: 100%; }
+    input[type="number"] { width: 8.5em; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+    input:focus-visible, select:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+    .check { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; color: var(--fg-soft); font-size: 0.92rem; cursor: pointer; }
+    .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+    fieldset { border: 1px dashed var(--line-hi); border-radius: 8px; margin: 0 0 14px; padding: 8px 14px 6px; min-width: 0; }
+    legend { color: var(--accent); font-weight: 800; padding: 0 6px; font-size: 0.9rem; }
+    .hint { color: var(--muted); font-size: 0.8rem; margin: -4px 0 10px; }
+    .err { color: var(--red); font-size: 0.82rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; align-items: center; }
+    .btn[disabled], .tool[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; }
+    button.btn { cursor: pointer; }
+    .msg { margin: 12px 0 0; font-size: 0.88rem; color: var(--fg-soft); min-height: 1.5em; }
+    .msg.bad { color: var(--red); }
+    .msg.good { color: var(--green); }
+    .msg.good::before { content: "[ OK ] "; content: "[ OK ] " / ""; font-weight: 800; }
+    .msg.bad::before { content: "[FAIL] "; content: "[FAIL] " / ""; font-weight: 800; }
+    progress { width: 100%; height: 10px; accent-color: var(--accent); }
+    .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 10px 0 0; font-size: 0.88rem; }
+    .kv dt { color: var(--muted); }
+    .kv dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
+    .pill { display: inline-block; font: 800 0.74rem/1 var(--mono); padding: 5px 8px; border-radius: 4px; background: var(--term-hi); border: 1px solid var(--line-hi); color: var(--fg-soft); }
+    .pill.on { color: var(--green); border-color: color-mix(in srgb, var(--green) 50%, transparent); }
+
+    /* Stations */
+    .finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .mapwrap { position: relative; max-width: 600px; }
+    .map { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+    .map.dragging { cursor: grabbing; }
+    .map .t:focus-visible, .map .c:focus-visible { outline: none; stroke: var(--fg); stroke-width: 3; }
+    .tip { position: absolute; z-index: 2; max-width: 250px; padding: 8px 10px; border-radius: 6px; pointer-events: none;
+      background: rgba(5, 8, 14, 0.94); border: 1px solid var(--line-hi); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      font-size: 0.78rem; line-height: 1.35; color: var(--fg-soft); display: grid; gap: 3px; }
+    .tip .tt { color: var(--fg); font-weight: 700; font-size: 0.85rem; }
+    .tip .act { color: var(--link); }
+    .tip .off { color: var(--orange); }
+    .zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 4px; }
+    .zoom button { min-width: 40px; min-height: 36px; border-radius: 6px; border: 1px solid var(--line-hi); cursor: pointer;
+      background: rgba(5, 8, 14, 0.85); color: var(--fg); font: 700 1rem/1 var(--mono); }
+    .zoom button:hover { border-color: var(--accent); }
+    .zoom button#st-zoom-fit { font-size: 0.72rem; }
+    .picked { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; max-width: 600px; margin-top: 6px; }
+    .picked .hint { grid-column: 1 / -1; margin: 0; }
+    .pk { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; align-content: start; }
+    .pk p { margin: 0; }
+    .pk-l { color: var(--muted); font: 700 0.72rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+    .pk-name { color: var(--fg); font-weight: 700; }
+    .pk-sub { color: var(--muted); font-size: 0.8rem; }
+    .pk select { margin-top: 2px; }
+    .pk .tool { justify-self: start; margin-top: 4px; }
+    .key i.dia { border-radius: 0; transform: rotate(45deg) scale(0.85); }
+    .map { width: 100%; max-width: 600px; aspect-ratio: 1; background: #0b2238; border: 1px solid var(--line-hi); border-radius: 8px; display: block; }
+    .map .land { fill: #5b5446; stroke: none; }
+    .attrib { font-size: 0.6rem; color: var(--muted); margin: 2px 0 0; }
+    .map .ring { fill: none; stroke: rgba(230, 237, 243, 0.28); stroke-dasharray: 3 4; }
+    .map .ringlabel { fill: var(--muted); font: 600 9px var(--mono); }
+    .map .site { stroke: var(--fg); stroke-width: 2; }
+    .map .t { fill: var(--link); }
+    .map .c { fill: var(--accent); }
+    .map .t, .map .c { cursor: pointer; stroke: var(--black); stroke-width: 1; }
+    .map .sel { stroke: var(--fg); stroke-width: 2.5; }
+    .map .c.off { fill: #8b949e; opacity: 0.75; }
+    .key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; color: var(--fg-soft); margin: 0; }
+    .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+    .result { margin-top: 12px; }
+    .result table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+    .result th, .result td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); color: var(--fg-soft); vertical-align: top; }
+    .result th { color: var(--muted); font-weight: 700; }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+    details.more { margin-top: 14px; }
+    details.more summary { cursor: pointer; color: var(--fg); font-weight: 700; min-height: 40px; display: flex; align-items: center; gap: 8px; }
+    details.more summary::before { content: "▸"; content: "▸" / ""; color: var(--accent); transition: transform 0.12s; }
+    details.more[open] summary::before { transform: rotate(90deg); }
+    details.more summary::-webkit-details-marker { display: none; }
+    .browser-banner { margin-top: 16px; max-width: 52em; border: 2px solid var(--orange); border-radius: 8px; padding: 14px 18px; background: color-mix(in srgb, var(--orange) 10%, var(--bg)); }
+    .browser-banner p { margin: 0 0 8px; color: var(--fg-soft); }
+    .browser-banner .bb-title { color: var(--orange); font-weight: 800; font-size: 1.1rem; }
+    .browser-banner .bb-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
+    .legacy { margin-top: 14px; border-left: 3px solid var(--orange); padding: 4px 14px 10px; background: var(--term-hi); border-radius: 0 6px 6px 0; }
+    .legacy h3 { margin-top: 0.6em; }
+    .warn { margin: 12px 0; border: 1px solid var(--orange); border-left-width: 4px; border-radius: 6px; padding: 8px 12px; background: rgba(240, 136, 62, 0.08); }
+    .warn strong { color: var(--orange); letter-spacing: 0.06em; }
+    .warn p { margin: 4px 0; }
+    .update { margin-top: 14px; border-left: 3px solid var(--accent); padding: 4px 14px 10px; background: var(--term-hi); border-radius: 0 6px 6px 0; }
+    .update h3 { margin-top: 0.6em; }
+    /* the clock's firmware is older than this page's: nothing goes to it until it's updated */
+    .stale-note { display: none; }
+    body.fw-stale .stale-note { display: block; }
+    body.fw-stale #cfg, body.fw-stale #settings .actions, body.fw-stale #st-push, body.fw-stale #st-clear { opacity: 0.4; pointer-events: none; filter: grayscale(1); }
+    .ack { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; color: var(--fg); font-weight: 700; cursor: pointer; }
+    .ack input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--orange); flex: none; }
+    .nousb { border-left: 3px solid var(--orange); padding: 6px 12px; background: var(--term-hi); border-radius: 0 6px 6px 0; }
+    .unsaved { color: var(--orange); font-weight: 700; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  </style>
+</head>
+<body data-app="tideclock">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Tide Clock</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/guide/">Guide</a>
+        <a href="/setup/" aria-current="page">Setup</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap intro">
+      <p class="cmd" aria-hidden="true"><span class="ps1">you@clock</span>:<span class="cwd">~/tides</span>$ <span class="run">setup --stations --display</span></p>
+      <h1>Tide clock setup</h1>
+      <p class="lede">Choose the tide and current stations your clock predicts, see its panel with your settings, and send both to the clock over USB.</p>
+      <!-- BEGIN no-data -->
+      <!-- END no-data -->
+      <div class="browser-banner" id="browser-banner" role="alert" hidden></div>
+      <p class="notice">For the NautiKron Tidal Lock clock running John Westlund's replacement firmware, which predicts tides and currents on the clock itself (<a href="/">what it does, and the firmware</a>). This page isn't made by or affiliated with NautiKron. A clock still on its original firmware can't use these settings, but this page can help you install the new firmware.</p>
+    </div>
+
+    <div class="wrap app">
+      <section class="preview" aria-labelledby="preview-h">
+        <h2 id="preview-h" class="visually-hidden">Preview</h2>
+        <figure class="dev" id="dev">
+          <button type="button" class="hang" id="pv-button" hidden title="Press for the next screen; hold 1 second for the menu" aria-label="Clock button: press for the next screen, hold 1 second for the menu"><span class="slot"><span class="tab"></span></span><span class="tag"><span>Clock button</span><i> · </i><span>tap / hold 1 s</span></span></button>
+          <figcaption>
+            <p class="readout"><span><b id="pv-station">Loading the clock's code…</b></span></p>
+            <p class="readout"><span id="pv-time"></span><span id="pv-power"></span></p>
+          </figcaption>
+        </figure>
+        <div class="controls" role="group" aria-label="Screen">
+          <span class="label">Screen</span>
+          <span class="seg" id="pv-screens">
+            <button type="button" data-mode="0" aria-pressed="true">Graph</button>
+            <button type="button" data-mode="1" aria-pressed="false">Level</button>
+            <button type="button" data-mode="2" aria-pressed="false">Next tide</button>
+            <button type="button" data-mode="3" aria-pressed="false">Clock</button>
+          </span>
+        </div>
+        <div class="controls" role="group" aria-label="Time">
+          <span class="label">Time</span>
+          <span class="seg" id="pv-speed">
+            <button type="button" data-speed="1" aria-pressed="true">Now</button>
+            <button type="button" data-speed="60" aria-pressed="false">1 min/s</button>
+            <button type="button" data-speed="600" aria-pressed="false">10 min/s</button>
+            <button type="button" data-speed="3600" aria-pressed="false">1 h/s</button>
+          </span>
+        </div>
+        <p class="hint" style="margin-top:10px">This is the clock's own code running in your browser, with your settings. The screen and time buttons are only for this preview. The power figure is the firmware's own estimate from the LED colours, not a measurement.</p>
+      </section>
+
+      <section class="card step" id="connect" data-title="~/clock/usb" aria-labelledby="connect-h">
+        <h2 id="connect-h">Connect the clock</h2>
+        <div id="usb-none" class="nousb" hidden>
+          <p><strong id="usb-none-title">This browser can't connect to the clock.</strong> <span id="usb-none-text">Open this page in Google Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer.</span></p>
+        </div>
+        <div id="usb-yes">
+          <p>Plug the clock into this computer with a USB data cable, then connect. Your browser asks which device to use.</p>
+          <p class="hint">Connecting is safe whatever firmware the clock runs: the page only asks the clock who it is, and sends nothing else until it answers as the new firmware.</p>
+          <div class="actions">
+            <button type="button" class="btn" id="usb-connect">Connect the clock</button>
+            <button type="button" class="btn quiet" id="usb-any">Other port</button>
+            <button type="button" class="btn quiet" id="usb-disconnect" hidden>Disconnect</button>
+          </div>
+          <dl class="kv" id="usb-info" hidden>
+            <dt>Clock</dt><dd id="usb-hello"></dd>
+            <dt>Station</dt><dd id="usb-station"></dd>
+            <dt>Current</dt><dd id="usb-current"></dd>
+            <dt>Settings</dt><dd id="usb-settings"></dd>
+          </dl>
+          <p class="msg" id="usb-status" role="status"></p>
+          <div class="update" id="fw-update" hidden>
+            <h3 id="fw-update-title">Update the clock's firmware</h3>
+            <p id="fw-update-why"></p>
+            <p class="hint" id="fw-note">The clock's display freezes for a few seconds, flashes once, and starts again on the new firmware, with your settings and station kept. Keep the clock plugged in until the page says it's done. If anything interrupts it, plug the clock back in, connect, and run the update again.</p>
+            <div class="actions">
+              <button type="button" class="btn" id="fw-go">Update the firmware</button>
+              <button type="button" class="btn" id="fw-pick" hidden>Choose the clock's bootloader</button>
+            </div>
+            <progress id="fw-progress" max="1" value="0" hidden></progress>
+            <p class="msg" id="fw-status" role="status"></p>
+          </div>
+          <div class="legacy" id="legacy" hidden>
+            <h3>This clock seems to run its original firmware</h3>
+            <p>It's a Seeed board, but it didn't answer as the new firmware. This page can install the new firmware on it.</p>
+            <div class="warn" role="note">
+              <strong>WARNING</strong>
+              <p>Installing makes the original firmware unusable: the clock erases the start of it as soon as it restarts to take the new one, and this site doesn't offer the original firmware to put back. While it installs, the display may freeze or go dark, and the clock may show up as a drive. That's normal. Once the new firmware is on, the clock restarts by itself and works.</p>
+              <p>Keep the clock plugged in until the page says it's done. If anything interrupts it, plug the clock back in and connect again: it waits in its bootloader until new firmware is on.</p>
+            </div>
+            <label class="ack"><input type="checkbox" id="legacy-ack"> I understand: the original firmware stops working, and the clock runs the new firmware from now on.</label>
+            <div class="actions">
+              <button type="button" class="btn" id="legacy-boot" disabled>Install the new firmware</button>
+              <button type="button" class="btn" id="legacy-pick" hidden>Choose the clock's bootloader</button>
+            </div>
+            <progress id="legacy-progress" max="1" value="0" hidden></progress>
+            <p class="msg" id="legacy-status" role="status"></p>
+            <p class="hint">Not the tide clock? Don't use this button: another Seeed board running Arduino code may erase part of its program the same way. Choose another port instead.</p>
+          </div>
+          <details class="more" id="fw">
+            <summary>Reinstall the firmware, or install it by hand</summary>
+            <p>Once connected, a clock that needs an update gets an update button above, and so does a clock on its original firmware. These are for a clock that's already up to date.</p>
+            <div class="actions">
+              <button type="button" class="btn quiet" id="fw-again" disabled>Reinstall the firmware</button>
+            </div>
+            <p><strong>By hand:</strong> <a href="/#firmware">download the newest .uf2 file</a>, then restart the clock into its bootloader. A drive named <span class="path">Arduino</span> or <span class="path">XIAO-SENSE</span> appears; copy the <span class="path">.uf2</span> onto it and the clock restarts by itself with your settings and station kept.</p>
+            <button type="button" class="btn quiet" id="usb-boot" disabled>Restart into the bootloader</button>
+          </details>
+        </div>
+      </section>
+
+      <section class="card step" id="station" data-title="~/clock/station.tpk" aria-labelledby="station-h">
+        <h2 id="station-h">Choose the stations</h2>
+        <p>The clock predicts from one NOAA tide station and, if you choose one, one current station. Pick the ones nearest where you'll look at the water.</p>
+        <div class="row">
+          <label class="f">Latitude<input type="number" id="st-lat" step="0.001" min="-90" max="90" value="48.649"></label>
+          <label class="f">Longitude<input type="number" id="st-lon" step="0.001" min="-180" max="180" value="-123.130"></label>
+          <button type="button" class="tool" id="st-here">Use my location</button>
+          <button type="button" class="btn" id="st-find">Find stations</button>
+        </div>
+        <p class="hint">Your location stays in this browser: the page downloads NOAA's whole station list and sorts it here.</p>
+        <p class="msg" id="st-status" role="status"></p>
+        <div class="finder" id="st-finder" hidden>
+          <div>
+            <p class="key"><span><i style="background:var(--link)"></i>Tide station</span><span><i class="dia" style="background:var(--accent)"></i>Current station</span><span><i class="dia" style="background:#8b949e"></i>Current the clock can't use</span><span>+ the place</span><span>Drag to move, scroll to zoom</span></p>
+            <div class="mapwrap" id="st-mapwrap" style="margin-top:8px">
+              <svg class="map" id="st-map" viewBox="-260 -260 520 520" role="group" aria-label="Stations around the place, nearest in the middle. Choose a marker; drag the map to move it."></svg>
+              <div class="tip" id="st-tip" role="tooltip" hidden></div>
+              <div class="zoom" role="group" aria-label="Zoom">
+                <button type="button" id="st-zoom-in" aria-label="Zoom in">+</button>
+                <button type="button" id="st-zoom-out" aria-label="Zoom out">−</button>
+                <button type="button" id="st-zoom-fit" aria-label="Fit the stations">Fit</button>
+              </div>
+            </div>
+            <p class="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a></p>
+          </div>
+          <div class="picked" aria-live="polite">
+            <div class="pk">
+              <p class="pk-l">Tide station</p>
+              <p class="pk-name" id="pk-tide"></p>
+              <p class="pk-sub" id="pk-tide-sub"></p>
+            </div>
+            <div class="pk">
+              <p class="pk-l">Current station</p>
+              <p class="pk-name" id="pk-cur"></p>
+              <p class="pk-sub" id="pk-cur-sub"></p>
+              <label class="f" id="pk-bin-f" hidden>Depth<select id="pk-bin"></select></label>
+              <button type="button" class="tool" id="pk-cur-none" hidden>No current station</button>
+            </div>
+            <p class="hint">Click a marker on the map to choose it; point at one for its details.</p>
+          </div>
+        </div>
+        <details class="more">
+          <summary>Adjust for your exact spot</summary>
+          <p class="hint">Only if you've timed the water where you are against the station: shift every prediction by minutes, and scale the heights.</p>
+          <div class="row">
+            <label class="f">Time shift (minutes)<input type="number" id="st-offset" min="-720" max="720" step="1" value="0"></label>
+            <label class="f">Height factor<input type="number" id="st-factor" min="0.1" max="5" step="0.01" value="1.00"></label>
+          </div>
+        </details>
+        <div class="actions">
+          <button type="button" class="btn" id="st-build" disabled>Build and check</button>
+          <label class="btn quiet" for="st-file">Open a station file</label>
+          <input type="file" id="st-file" accept=".tpk,application/octet-stream" hidden>
+        </div>
+        <progress id="st-progress" hidden></progress>
+        <div class="result" id="st-result" hidden>
+          <dl class="kv" id="st-summary"></dl>
+          <div class="table-scroll" style="margin-top:12px"><table id="st-table"></table></div>
+          <p class="msg" id="st-verdict" role="status"></p>
+          <p class="msg bad stale-note">Update the clock's firmware first (under Connect the clock, above): this firmware can't take station files from this page.</p>
+          <div class="actions">
+            <button type="button" class="btn" id="st-push" disabled>Send to the clock</button>
+            <button type="button" class="btn quiet" id="st-download">Download the file</button>
+          </div>
+          <progress id="st-push-progress" max="1" value="0" hidden></progress>
+          <p class="msg" id="st-push-status" role="status"></p>
+        </div>
+        <details class="more">
+          <summary>Go back to the clock's built-in station</summary>
+          <p>Forgets the station file on the clock. It goes back to Roche Harbor, built into its firmware, with no current station.</p>
+          <button type="button" class="btn quiet" id="st-clear" disabled>Use the built-in station</button>
+        </details>
+      </section>
+
+      <section class="card step" id="settings" data-title="~/clock/settings" aria-labelledby="settings-h">
+        <h2 id="settings-h">Display settings</h2>
+        <p>Changes show on the preview at once, and on the clock too when it's connected. The clock keeps them after you save.</p>
+        <p class="msg bad stale-note">Update the clock's firmware first (under Connect the clock, above). Its settings may not match this page's until then, so they're greyed out.</p>
+        <form id="cfg" novalidate></form>
+        <div class="actions">
+          <button type="button" class="btn" id="cfg-save" disabled>Save on the clock</button>
+          <button type="button" class="btn quiet" id="cfg-read" disabled>Read from the clock</button>
+          <button type="button" class="btn quiet" id="cfg-defaults">Defaults</button>
+        </div>
+        <p class="msg" id="cfg-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and Mac software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Tide Clock site">
+        <h2>Tide Clock</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+  <script type="module" src="/js/08b50c544f/app.js"></script>
+</body>
+</html>

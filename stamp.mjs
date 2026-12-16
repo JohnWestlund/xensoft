@@ -19,7 +19,8 @@
 // whose App Store listing isn't live yet: its card gets a "Coming soon" chip first in its .chips, and its card art
 // and its home page's hero screenshot get an angled "Coming soon" band (data-soon on the card and on <body>). `unreleased`
 // (deploy.sh) is a separate list: a site leaves it before App Review, while the app stays "released": false
-// until it should show on the main page.
+// until it should show on the main page. "unlisted": true is for a site that is live but shown nowhere else (a
+// tool for a few people, such as tideclock): no main-page card, and no line in any footer's app list.
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,6 +47,7 @@ for (const app of apps) {
   if (!appFolders.includes(app.site)) problems.push(`apps.json: "${app.site}" has no sites/${app.site}/ folder`);
   if (typeof app.name !== "string" || typeof app.released !== "boolean") problems.push(`apps.json: "${app.site}" needs a name and released (true/false)`);
   if ("soon" in app && typeof app.soon !== "boolean") problems.push(`apps.json: "${app.site}" soon must be true or false`);
+  if ("unlisted" in app && typeof app.unlisted !== "boolean") problems.push(`apps.json: "${app.site}" unlisted must be true or false`);
   if ("collectsNoData" in app && typeof app.collectsNoData !== "boolean") problems.push(`apps.json: "${app.site}" collectsNoData must be true or false`);
   if (app.released && unreleased.includes(app.site)) problems.push(`apps.json: "${app.site}" is released but still in unreleased, so deploy.sh won't upload it`);
 }
@@ -64,7 +66,7 @@ function describe(rel) {
 function footer(page) {
   const home = page.kind === "www" ? "/" : "https://xensoft.com/";
   const pad = "        ";
-  const appItems = apps.map((a) => li(pad, appURL(a.site), a.name, {
+  const appItems = apps.filter((a) => !a.unlisted).map((a) => li(pad, appURL(a.site), a.name, {
     hidden: !a.released, current: page.kind === "app" && a.site === page.site ? "true" : null,
   })).join("\n");
   let local = "";
@@ -115,6 +117,7 @@ function stampCards(text) {
     const site = inner.match(/https:\/\/([a-z0-9-]+)\.xensoft\.com\//)?.[1];
     const app = apps.find((a) => a.site === site);
     if (!app) { problems.push(`sites/www/index.html: a card links to ${site ?? "no app"}, which isn't in apps.json`); return whole; }
+    if (app.unlisted) problems.push(`sites/www/index.html: ${app.name} is unlisted in apps.json but has a card`);
     seen.add(site);
     const bare = attrs.replace(/\s+(hidden|data-soon)\b/g, "");
     let body = inner.split(soonChip).join("").replace(/<!-- no-data -->[\s\S]*?<!-- \/no-data -->/g, "");
@@ -129,7 +132,7 @@ function stampCards(text) {
     }
     return `<li class="card app"${bare}${app.soon ? " data-soon" : ""}${app.released ? "" : " hidden"}>${body}</li>`;
   });
-  for (const app of apps) if (!seen.has(app.site)) problems.push(`sites/www/index.html: no card for ${app.name} (${appURL(app.site)})`);
+  for (const app of apps) if (!seen.has(app.site) && !app.unlisted) problems.push(`sites/www/index.html: no card for ${app.name} (${appURL(app.site)})`);
   return out;
 }
 

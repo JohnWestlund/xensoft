@@ -41,7 +41,7 @@
     <h2>Connecting</h2>
     <details class="faq">
       <summary>What do I need?</summary>
-      <div><p>A NautiKron Tidal Lock clock running John Westlund's replacement firmware (<a href="/#firmware">how to install it</a>), a USB data cable, and Google Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Those are the browsers that can talk to USB serial devices. Firefox, Safari, Brave and every browser on an iPhone, iPad or Android device can't, and the page says so at the top when you open it in one. In any browser you can still find stations, build and check a station file, download it, and preview the display.</p></div>
+      <div><p>A NautiKron Tidal Clock running John Westlund's replacement firmware (<a href="/#firmware">how to install it</a>), a USB data cable, and Google Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Those are the browsers that can talk to USB serial devices. Firefox, Safari, Brave and every browser on an iPhone, iPad or Android device can't, and the page says so at the top when you open it in one. In any browser you can still find stations, build and check a station file, download it, and preview the display.</p></div>
     </details>
     <details class="faq">
       <summary>The clock isn't in the list when I press Connect.</summary>
@@ -60,7 +60,7 @@
       <summary>It says the clock didn't answer as the new firmware.</summary>
       <div>
         <p>The port answered, but not as the replacement firmware does, so the page sends nothing more to it. Either you picked another device, or the clock still runs its original firmware.</p>
-        <p>For a clock on its original firmware, the page shows the steps to install the new one. Connecting did nothing to it. The page's <strong>Restart into the bootloader</strong> button makes the original firmware erase the first 256 bytes of itself, which is expected and recoverable: the clock stays dark and shows up as a drive until you copy the new <span class="path">.uf2</span> onto it.</p>
+        <p>Connecting did nothing to the clock. For a clock on its original firmware, the page offers to install the new one: tick the box to say you understand that the original firmware stops working, press <strong>Install the new firmware</strong>, and keep the clock plugged in until the page says it's done. While it installs, the display may freeze or go dark, and the clock may show up as a drive. That's normal.</p>
       </div>
     </details>
 
@@ -69,7 +69,7 @@
       <summary>Which stations should I choose?</summary>
       <div>
         <p>The tide station nearest where you watch the water, and, if you want the current shown, the current station in the same channel. The map shows where each one is around your place.</p>
-        <p>"Harmonic" stations have their own constants. "Subordinate" ones are predicted from a nearby harmonic station with NOAA's time and height corrections, and both kinds work. Current stations often have several depths (bins); the one nearest the surface is usually what you see from shore. Subordinate current stations aren't supported yet.</p>
+        <p>"Harmonic" stations have their own constants. "Subordinate" ones are predicted from a nearby harmonic station with NOAA's time and height corrections, and both kinds work. The same goes for current stations. Current stations often have several depths (bins); the one nearest the surface is usually what you see from shore. A grey marker on the map is a current station NOAA lists without constants or a reference station, so nothing can predict it.</p>
       </div>
     </details>
     <details class="faq">
@@ -82,7 +82,7 @@
     </details>
     <details class="faq">
       <summary>How many years does a station file cover?</summary>
-      <div><p>The years you choose, through 2099 at most by default. Past the file's last year the clock works out the yearly corrections itself, through 2103.</p></div>
+      <div><p>From this year through 2099, the last year NOAA predicts. Past the file's last year the clock works out the yearly corrections itself, through 2103.</p></div>
     </details>
     <details class="faq">
       <summary>How do I go back to the clock's original station?</summary>
@@ -107,8 +107,9 @@
     <details class="faq">
       <summary>How do I install or update the clock's firmware?</summary>
       <div>
-        <p>Download the <span class="path">.uf2</span> file from the <a href="/#firmware">firmware section of the home page</a>, which also has the first-install steps.</p>
-        <p>To update, connect on the <a href="/setup/">setup page</a>, open <span class="path">Connect the clock → Update the clock's firmware</span>, and press <strong>Restart into the bootloader</strong>. A drive appears; copy the new <span class="path">.uf2</span> file onto it, and the clock restarts by itself with its settings and station file kept. This firmware erases nothing when it restarts, and unplugging the clock cancels.</p>
+        <p>The <a href="/setup/">setup page</a> installs it for you. Connect the clock there: if it runs an older version of this firmware, or its original firmware, the page offers to install the newest one. Press the button and keep the clock plugged in. The page downloads the firmware, restarts the clock into its bootloader, writes the firmware, and connects to the clock again. If your browser hasn't been allowed to use the bootloader yet, the page asks you to choose it in a list (a Seeed device). The clock keeps its settings and station file.</p>
+        <p>An update freezes the display for a few seconds; it flashes once and carries on. If anything interrupts it, plug the clock back in, connect, and run the update again. To reinstall the same version, open <span class="path">Connect the clock → Reinstall the firmware, or install it by hand</span>.</p>
+        <p>By hand, if you prefer: download the <span class="path">.uf2</span> file from the <a href="/#firmware">firmware section of the home page</a>, press <strong>Restart into the bootloader</strong> under <span class="path">Reinstall the firmware, or install it by hand</span>, and copy the file onto the drive that appears. The clock restarts by itself with the new firmware.</p>
       </div>
     </details>
     <details class="faq">
@@ -117,7 +118,7 @@
     </details>
     <details class="faq">
       <summary>Is this page made by NautiKron?</summary>
-      <div><p>No. It's made by John Westlund for his replacement firmware, and isn't made by, endorsed by or affiliated with NautiKron.</p></div>
+      <div><p>No. It's made by John Westlund for his replacement firmware, and isn't made by, endorsed by or affiliated with NautiKron. Who made what, and the open-source libraries in the firmware with their licences, are on <a href="/about/">About and credits</a>.</p></div>
     </details>
     <details class="faq">
       <summary>Does the page collect any data?</summary>

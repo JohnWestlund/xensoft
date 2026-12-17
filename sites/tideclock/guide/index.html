@@ -96,6 +96,55 @@
     td:first-child { font-family: var(--mono); font-weight: 700; white-space: nowrap; color: var(--fg); }
     td { color: var(--fg-soft); }
     .tw { overflow-x: auto; }
+    /* the printable quick card: paper on screen, the only thing printed */
+    .qc-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0 22px; }
+    .qc { --ink: #14171a; --soft: #4a5057; --rule: #d9d6cf; --head: #9a4a12; background: #fff; color: var(--ink); max-width: 820px; margin: 0 auto;
+      padding: 40px 44px 28px; border-radius: 6px; box-shadow: 6px 6px 0 var(--black); font-family: var(--mono); }
+    .qc * { color: inherit; }
+    .qc-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; border-bottom: 3px solid var(--ink); padding-bottom: 12px; }
+    .qc h3 { margin: 0; font: 800 clamp(1.4rem, 3.6vw, 2.1rem)/1.1 var(--mono); color: var(--ink); letter-spacing: -0.01em; }
+    .qc-where { margin: 0 0 0 auto; text-align: right; color: var(--soft); font-size: 0.82rem; line-height: 1.5; }
+    .qc-fig { position: relative; margin: 10cqw 0 9cqw; container-type: inline-size; }
+    .qc-figbox { container-type: inline-size; }
+    .qc-fig .plate { box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.55), inset 0 -2px 3px rgba(40, 15, 0, 0.6); }
+    .qc-fig .marks { font-size: clamp(7px, 1.2vw, 12px); }
+    .qc-fig .win { position: relative; }
+    .qc-calls { position: absolute; inset: 0; pointer-events: none; }
+    .qc-call { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+    .qc-call b { display: block; white-space: nowrap; background: #fff; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 0.7cqw; padding: 0.5cqw 1.1cqw; font: 800 1.6cqw/1.2 var(--mono); text-align: center; }
+    .qc-call b small { display: block; font-weight: 600; font-size: 1.3cqw; color: var(--soft); }
+    .qc-call i { display: block; width: 2px; background: var(--ink); }
+    .qc-call::after { content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); left: 50%; transform: translate(-50%, -50%); }
+    .qc-call.up::after { bottom: -3.5px; transform: translate(-50%, 0); }
+    .qc-call.down { flex-direction: column-reverse; }
+    .qc-call.down::after { top: -3.5px; transform: translate(-50%, 0); }
+    .qc-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px 40px; }
+    @media (max-width: 700px) { .qc { padding: 26px 18px 20px; } .qc-cols { grid-template-columns: minmax(0, 1fr); } }
+    .qc h4 { margin: 0 0 10px; color: var(--head); font: 800 0.95rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+    .qc-btn { list-style: none; margin: 0; padding: 0; }
+    .qc-btn li { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 0.88rem; }
+    .qc-btn kbd { display: inline-block; text-align: center; font: 800 0.82rem/1 var(--mono); border: 2px solid var(--ink); border-radius: 6px; padding: 8px 6px; box-shadow: 3px 3px 0 var(--ink); background: #fff; color: var(--ink); }
+    .qc table { margin: 0; font-size: 0.8rem; }
+    .qc th { background: #f1ece4; color: var(--head); font-family: var(--mono); }
+    .qc td { color: var(--ink); border-bottom-color: var(--rule); }
+    .qc td:first-child { color: var(--ink); white-space: nowrap; }
+    .qc-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 0.78rem; }
+    .qc-foot p { margin: 0; }
+    @media print {
+      @page { size: auto; margin: 12mm; }
+      html, body { background: #fff !important; }
+      body > *:not(main), main > *:not(#card), #card .wrap > *:not(.qc) { display: none !important; }
+      #card { padding: 0; border: 0; }
+      #card .wrap { max-width: none; padding: 0; }
+      .qc { box-shadow: none; max-width: none; padding: 0; break-inside: avoid; }
+      .qc, .qc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .qc-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+      .qc-btn li { padding: 6px 0; font-size: 0.8rem; }
+      .qc th, .qc td { padding: 6px 8px; }
+      .qc table { font-size: 0.74rem; }
+      .qc-foot { margin-top: 16px; }
+    }
+
     @media (max-width: 600px) { td:first-child { white-space: normal; } }
   </style>
 </head>
@@ -127,6 +176,7 @@
         <li><a href="#sky">The sky row</a></li>
         <li><a href="#screens">The other screens</a></li>
         <li><a href="#button">The button and menu</a></li>
+        <li><a href="#card">A printed quick card</a></li>
       </ul>
       <noscript><p class="notice">The live panels on this page need JavaScript.</p></noscript>
     </div>
@@ -153,9 +203,9 @@
 
     <section class="section" id="screens" aria-labelledby="screens-h">
       <div class="wrap">
-        <p class="eyebrow">Water level, next tide, clock</p>
+        <p class="eyebrow">Water level, next tide, current, clock</p>
         <h2 id="screens-h">The other screens</h2>
-        <p class="lede">A short press on the clock's button shows the next screen, and the clock also turns them by itself every 30 seconds by default (ROTATE SCREENS in the menu). Which screens take part is set in the menu (SCREENS): all four on a new clock. Here they are through one tide on 16 December 2026, from the morning's low water to the evening's.</p>
+        <p class="lede">A short press on the clock's button shows the next screen, and the clock also turns them by itself every 30 seconds by default (ROTATE SCREENS in the menu). Which screens take part is set in the menu (SCREENS): all five on a new clock, though Current now shows only with a current station. Here they are through one tide on 16 December 2026, from the morning's low water to the evening's.</p>
         <div class="car" id="s-car" role="region" aria-roledescription="carousel" aria-label="The clock's screens" tabindex="0" hidden>
           <div class="car-stage">
             <button type="button" class="arrow" id="s-prev" aria-label="Previous example">&larr;</button>
@@ -181,22 +231,67 @@
           <table>
             <thead><tr><th>Item</th><th>Values</th><th>What it does</th></tr></thead>
             <tbody>
+              <!-- BEGIN menu-table: made by web/menu-table.mjs from core/menu.c -->
               <tr><td>ZONE</td><td>PT, MT, AZ, CT, ET, AKT, HT, UTC</td><td>The time zone for every time shown, with daylight saving time (Arizona and Hawaii keep standard time).</td></tr>
               <tr><td>BRIGHTNESS</td><td>5 to 100 %</td><td>How bright every LED is. Shows the tide graph while you choose, at this daytime level even at night.</td></tr>
               <tr><td>NIGHT DIM</td><td>OFF, 9P-6A, 10P-6A, 11P-7A</td><td>Hours when the clock dims to its night brightness (10 % unless the setup page sets another), by the clock's time. A button press at night stays dim. Off on a new clock.</td></tr>
-              <tr><td>SCREENS</td><td>GRAPH, LEVEL, NEXT, CLOCK, DONE</td><td>Each screen with a green check if it's in the rotation or a red cross if not. A long press switches it.</td></tr>
+              <tr><td>SCREENS</td><td>GRAPH, LEVEL, NEXT, CURRENT, CLOCK, DONE</td><td>Each screen with a green check if it's in the rotation or a red cross if not. A long press switches it. CURRENT shows only with a current station.</td></tr>
               <tr><td>ROTATE SCREENS</td><td>PRESS, 10 s to 15 min</td><td>How long each screen stays up before the next (30 s by default). PRESS: only the button changes screens.</td></tr>
               <tr><td>GRAPH SPAN</td><td>DAY, AHEAD</td><td>DAY: today, midnight to midnight. AHEAD: each column still under its hour mark, showing the next time that hour comes round, so the evening shows tonight and tomorrow morning; the last 3 hours stay, and tomorrow's hours are dimmer and still. A rolling graph set on the setup page shows as OTHER.</td></tr>
               <tr><td>SKY ROW</td><td>ALL, SUN, MOON, OFF</td><td>What the graph's top row shows.</td></tr>
               <tr><td>FLOW STYLE</td><td>OFF, SUBTLE, FULL, SHADE, HUES, BOTTOM, SLOW BOTTOM</td><td>How the graph shows the current. FULL: pulses up the bars on the flood and down on the ebb (SUBTLE: one faint dot). SHADE: each bar brighter as the current strengthens. HUES: the same in cyan on the flood and rose on the ebb. BOTTOM: the bars stand still and each hour's bottom LED brightens slowly on the flood and fades on the ebb, faster for a stronger current (SLOW BOTTOM: slower); a slack mark stays steady violet. Needs a current station.</td></tr>
               <tr><td>12/24 HOUR</td><td>12H, 24H</td><td>The clock and the tide times.</td></tr>
-              <tr><td>TEXT SPEED</td><td>SLOW, MEDIUM, FAST</td><td>How fast longer text scrolls.</td></tr>
+              <tr><td>TEXT SPEED</td><td>SLOW, MEDIUM, FAST</td><td>How fast the menu's longer words scroll. While you choose, the station's name scrolls at that speed.</td></tr>
               <tr><td>INFO</td><td></td><td>The station, the GPS fix, the LED current and the firmware version.</td></tr>
               <tr><td>CREDIT</td><td></td><td>Who wrote the firmware, and this site's address, in three pages: a short press for the next, a long press back.</td></tr>
               <tr><td>RESET ALL</td><td>NO, YES</td><td>Every setting back to its default, the setup page's ones included.</td></tr>
+              <!-- END menu-table -->
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="card" aria-labelledby="card-h">
+      <div class="wrap">
+        <p class="eyebrow">For beside the clock</p>
+        <h2 id="card-h">A printed quick card</h2>
+        <p class="lede">One page with the colours, the button and the screens, for whoever lives with the clock. The panel on it is drawn by the clock's own code, at noon on 16 December 2026 at Roche Harbor.</p>
+        <div class="qc-actions">
+          <button type="button" class="btn" id="qc-print">Print the quick card</button>
+          <span class="note">Only the card prints, on one page.</span>
+        </div>
+        <article class="qc" id="qc" aria-label="Quick card">
+          <header class="qc-top">
+            <h3>NautiKron Tidal Clock quick card</h3>
+            <p class="qc-where">Roche Harbor, San Juan Island<br>Tide graph screen, 24 hours across</p>
+          </header>
+          <div class="qc-figbox"><figure class="dev qc-fig" id="qc-dev"></figure></div>
+          <div class="qc-cols">
+            <section aria-labelledby="qc-button-h">
+              <h4 id="qc-button-h">The button</h4>
+              <ul class="qc-btn">
+                <li><kbd>Tap</kbd><span>Next screen</span></li>
+                <li><kbd>Hold 1 s</kbd><span>Open the menu. In it, tap for the next item; hold 1 s and let go to change it</span></li>
+                <li><kbd>Hold 4 s</kbd><span>Leave the menu, changing nothing</span></li>
+              </ul>
+            </section>
+            <section aria-labelledby="qc-screens-h">
+              <h4 id="qc-screens-h">The screens</h4>
+              <table>
+                <thead><tr><th>Screen</th><th>What it shows</th></tr></thead>
+                <tbody>
+                  <tr><td>Tide graph</td><td>The water through the day, one column per hour</td></tr>
+                  <tr><td>Water level</td><td>How high the water is now, rising or falling</td></tr>
+                  <tr><td>Next tide</td><td>The next high or low, its time and height</td></tr>
+                  <tr><td>Current now</td><td>The current's speed and direction (with a current station)</td></tr>
+                  <tr><td>Clock and moon</td><td>The time and the moon's phase</td></tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+          <footer class="qc-foot"><p>Firmware by John Westlund</p><p>tideclock.xensoft.com</p></footer>
+        </article>
       </div>
     </section>
   </main>
@@ -232,6 +327,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/58b90d5f6b/guide.js"></script>
+  <script type="module" src="/js/239a38b6de/guide.js"></script>
 </body>
 </html>

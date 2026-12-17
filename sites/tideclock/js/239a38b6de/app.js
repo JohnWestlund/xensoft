@@ -2,7 +2,8 @@
 // core.wasm), NOAA for stations, and Web Serial for the real clock. Both
 // clocks speak the same USB protocol (link.js), so every change goes to the
 // preview first (which checks it exactly as the clock will) and then to the
-// clock when one is connected.
+// clock when one is connected. The clock bar on top counts what the clock
+// has that it hasn't saved, and undoes or saves it.
 import { loadCore } from "./core.js";
 import { Link, SerialTransport, SimTransport, SEEED_VID, olderVersion, parseSettings } from "./link.js";
 import { FlashError, SamBA, SerialIO, flash, parseUf2 } from "./samba.js";
@@ -13,6 +14,10 @@ import { validate } from "./validate.js";
 import { buildPlate, drawPanel, fitCanvas } from "./panel.js";
 import { landPath } from "./land.js";
 import { offerZone } from "./zone.js";
+import { Cards } from "./cards.js";
+import { packForInfo } from "./follow.js";
+import { SCREEN_TOKENS, ZONE_TZ, atLocalMinute, changes, clockText, decodeLink, encodeLink, localMinute, needsVersion,
+  parseInfo, revertChange, takes } from "./setup-model.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -33,7 +38,7 @@ const say = (id, text, kind = "") => {
 };
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let core, sim, clock = null, transport = null;
+let core, sim, clock = null, transport = null, cards = null;
 // the firmware this page goes with (filled in by web/sync-site.sh or web/serve.mjs)
 const fwMeta = document.querySelector('meta[name="tide-firmware"]');
 const siteFw = fwMeta && !fwMeta.content.startsWith("@@") ? { version: fwMeta.content, file: fwMeta.dataset.file } : null;
@@ -43,22 +48,43 @@ let updating = false;
 const noaa = new Noaa();
 let built = null;            // {blob, info, check}
 let previewName = "";
+let previewPack = null;      // {blob, info, key, assumed, note} on the preview now; null: the sample
+let samplePack = null;       // the preview's own station until another: Roche Harbor with Spieden Channel
 
 // ---- the preview ----------------------------------------------------------------
 
 const canvas = buildPlate($("dev"), "The clock's LED panel");
-const view = { speed: 1, simMs: 1000, utc0: 0, lastReal: 0, lastGpsSec: 0, mode: 0 };
+// the preview's time: real time ("now"), or a minute of today chosen on the slider, running on from there
+const view = { simMs: 1000, utc0: 0, lastReal: 0, lastGpsSec: 0, now: true };
+
+const zoneTz = () => ZONE_TZ[settingsNow.zone] || "America/Los_Angeles";
+const previewUtc = () => Math.floor(view.utc0 + view.simMs / 1000);
 
 function resetTime() {
   view.utc0 = Date.now() / 1000 - view.simMs / 1000;
+}
+
+/** The preview at a minute of today (the clock's zone), or back to now. */
+function setDay(minute) {
+  if (minute == null) {
+    view.now = true;
+    resetTime();
+  } else {
+    view.now = false;
+    const t = atLocalMinute(Date.now() / 1000, zoneTz(), minute);
+    view.utc0 = t - view.simMs / 1000;
+  }
+  $("pv-now").setAttribute("aria-pressed", String(view.now));
+  lastReadout = "";
+  cards?.drawAll(previewUtc());
 }
 
 function frame(now) {
   if (!document.hidden) {
     const dt = view.lastReal ? Math.min(250, now - view.lastReal) : 0;
     view.lastReal = now;
-    view.simMs += dt * view.speed;
-    const utc = Math.floor(view.utc0 + view.simMs / 1000);
+    view.simMs += dt;
+    const utc = previewUtc();
     if (utc !== view.lastGpsSec) {
       core.clock.gps(utc, view.simMs);
       view.lastGpsSec = utc;
@@ -76,31 +102,37 @@ function paintReadout(utc) {
   const ma = core.clock.ma();
   const mode = core.clock.mode();
   const zone = settingsNow.zone || "PT";
-  const tz = { PT: "America/Los_Angeles", MT: "America/Denver", AZ: "America/Phoenix", CT: "America/Chicago",
-    ET: "America/New_York", AKT: "America/Anchorage", HT: "Pacific/Honolulu", UTC: "UTC" }[zone] || "UTC";
-  const when = new Date(utc * 1000).toLocaleString("en-US", { timeZone: tz, weekday: "short", month: "short",
-    day: "numeric", hour: "numeric", minute: "2-digit" });
-  const key = `${when}|${Math.round(ma / 10)}|${mode}`;
+  const tz = zoneTz();
+  const minute = localMinute(utc, tz);
+  const day = new Date(utc * 1000).toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" });
+  const key = `${day}|${minute}|${Math.round(ma / 10)}|${mode}|${settingsNow.clock}`;
   if (key === lastReadout) return;
   lastReadout = key;
-  $("pv-time").textContent = `${when} ${zone}`;
+  const when = `${day} · ${clockText(minute, settingsNow.clock === "24")} ${zone}`;
+  $("pv-time").textContent = when;
+  const slider = $("pv-day");
+  if (document.activeElement !== slider || view.now) slider.value = String(Math.min(1435, Math.floor(minute / 5) * 5));
+  slider.setAttribute("aria-valuetext", when);
   $("pv-power").textContent = `Estimated LED power ≈ ${Math.round(ma)} mA, ${((ma / 1000) * 5).toFixed(1)} W at 5 V`;
   for (const b of $("pv-screens").querySelectorAll("button")) b.setAttribute("aria-pressed", String(+b.dataset.mode === mode));
 }
 
 new ResizeObserver(() => fitCanvas(canvas)).observe(canvas);
 
+/**
+ * The preview to a screen. Its time is the last frame's: the clock counts how long a screen has
+ * been up from it, and a time after the next frame's (performance.now() can be) reads as a
+ * screen up for 49 days, so the rotation would move straight on.
+ */
+const showScreen = (mode) => core.clock.show(mode, view.lastReal || performance.now());
+
 $("pv-screens").addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (b) core.clock.show(+b.dataset.mode, performance.now());
+  if (b && !b.disabled) showScreen(+b.dataset.mode);
 });
-$("pv-speed").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  view.speed = +b.dataset.speed;
-  if (view.speed === 1) { view.simMs = Math.max(view.simMs, 1000); resetTime(); }
-  for (const x of $("pv-speed").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
-});
+$("pv-day").addEventListener("input", (e) => setDay(+e.target.value));
+$("pv-now").addEventListener("click", () => setDay(null));
+
 // the clock's one button: a press, or a hold for the menu
 {
   const btn = $("pv-button");
@@ -120,12 +152,15 @@ $("pv-speed").addEventListener("click", (e) => {
   btn.startTick = tick;
 }
 
+// The preview's screens, as the clock numbers them (current: firmware 1.7).
+const SCREEN_MODES = ["graph", "level", "event", "clock", "current"];
+
 // After a change, the preview shows the screen it affects, so it's seen at work.
 const AFFECTS = {
   graph: ["graph"], past: ["graph"], flow: ["graph"], partial: ["graph"], slack: ["graph", "event"],
   sun: ["graph"], moon: ["graph"], lat: ["graph"], lon: ["graph"], min_ft: ["graph", "level"], max_ft: ["graph", "level"],
   text: ["event"], time: ["clock"], phase: ["clock"], clock: ["clock"], zone: ["clock", "graph"],
-  night: ["graph"], night_pct: ["graph"],
+  night: ["graph"], night_pct: ["graph"], mark: ["graph"],
 };
 function showChange(change, before) {
   const on = new Set((settingsNow.screens || "").split(","));
@@ -136,136 +171,274 @@ function showChange(change, before) {
   } else {
     for (const k of Object.keys(change)) want.push(...(AFFECTS[k] || []));
   }
-  const target = want.find((v) => on.has(v));
-  if (target && core.clock.mode() !== SCREEN_MODES.indexOf(target)) core.clock.show(SCREEN_MODES.indexOf(target), performance.now());
+  const target = want.find((v) => on.has(v) && previewHas(v));
+  if (target && core.clock.mode() !== SCREEN_MODES.indexOf(target)) showScreen(SCREEN_MODES.indexOf(target));
 }
+
+const previewHas = (screen) => screen !== "current" || previewCaps.current;
 
 // The preview's screen buttons follow the Screens setting: a screen that's off is
 // greyed out, as the clock's button skips it.
-const SCREEN_MODES = ["graph", "level", "event", "clock"];
 function showScreenButtons(on) {
   for (const b of $("pv-screens").querySelectorAll("button")) {
-    const off = !on.has(SCREEN_MODES[+b.dataset.mode]);
+    const name = SCREEN_MODES[+b.dataset.mode];
+    if (!previewHas(name)) {
+      b.disabled = true;
+      b.title = "Firmware 1.7 draws this screen; the preview's copy of the clock's code is older";
+      continue;
+    }
+    const off = !on.has(name);
     b.disabled = off;
-    b.title = off ? "Off in Display settings → Screens" : "";
+    b.title = off ? "Off in Display → Screens" : "";
   }
 }
 
-function setPreviewName(inf) {
+function setPreviewName(inf, note = "") {
   previewName = inf ? `${inf.tide.name}${inf.current ? ` · ${inf.current.name}` : " · no current station"}` : "Roche Harbor (built in) · no current station";
   $("pv-station").textContent = `Preview: ${previewName}`;
+  $("pv-note").textContent = note;
+  $("pv-note").hidden = !note;
+  drawCardNotes();
+}
+
+/** Puts a station file on the preview (and the cards), or the clock's built-in station for null. */
+async function previewStation(blob) {
+  if (blob) await sim.push(blob, crc32(blob));
+  else await sim.clear();
+  cards?.station(blob, blob ? crc32(blob) : 0);
+  cards?.drawAll(previewUtc());
 }
 
 // ---- settings ---------------------------------------------------------------------
 
-let settingsNow = {};        // the preview's settings, as GET gives them
-let unsaved = false;
+let settingsNow = {};        // the preview's settings, as GET gives them (with extra's)
+let extra = {};              // settings the preview's copy of the core doesn't take (newer firmware): kept here
+let defaults = {};           // a new clock's settings
+const previewCaps = { v17: false, current: false };
 
 const ZONES = [["PT", "Pacific"], ["MT", "Mountain"], ["AZ", "Arizona"], ["CT", "Central"], ["ET", "Eastern"],
   ["AKT", "Alaska"], ["HT", "Hawaii"], ["UTC", "UTC"]];
-// the same names as the clock's FLOW STYLE menu (core/menu.c)
-const FLOWS = [["full", "Full: bright pulses up and down the bars"], ["subtle", "Subtle: one faint pulse"],
-  ["shade", "Shade: bars brighter as the current strengthens"], ["hues", "Hues: cyan bars on the flood, rose on the ebb"],
-  ["bottom", "Bottom: the bottom LEDs brighten on the flood, fade on the ebb"], ["slowbottom", "Slow bottom: the same, slower"],
-  ["off", "Off"]];
-const GRAPHS = [["day", "Day: midnight to midnight"], ["ahead", "Ahead: the next time each hour comes round"], ["rolling", "Rolling: around now"]];
-// the same choices as the clock's NIGHT DIM menu
-const NIGHTS = [["off", "Off"], ["21-6", "9 PM to 6 AM"], ["22-6", "10 PM to 6 AM"], ["23-7", "11 PM to 7 AM"]];
-// settings and values firmware 1.5 and earlier refuse: sent only to 1.6 and later
-const NEW_IN_16 = { night: null, night_pct: null, graph: ["ahead"], flow: ["shade", "hues", "bottom", "slowbottom"] };
-const needs16 = (change) => Object.entries(change).some(([k, v]) => k in NEW_IN_16 && (!NEW_IN_16[k] || NEW_IN_16[k].includes(v)));
-const SCREENS = [["graph", "Tide graph"], ["level", "Water level"], ["event", "Next tide"], ["clock", "Clock and moon"]];
+// the same names as the clock's FLOW STYLE menu (core/menu.c), with what each looks like
+const FLOWS = [
+  ["full", "Full", "Bright pulses up the bars on the flood, down on the ebb"],
+  ["subtle", "Subtle", "One faint pulse"],
+  ["shade", "Shade", "Bars brighter as the current strengthens"],
+  ["hues", "Hues", "Cyan bars on the flood, rose on the ebb"],
+  ["bottom", "Bottom", "Bars still; the bottom LEDs brighten on the flood, fade on the ebb"],
+  ["slowbottom", "Slow bottom", "The same, slower"],
+  ["off", "Off", "No current on the graph"],
+];
+// the same choices as the clock's NIGHT DIM menu, and any hour from the page
+const HOURS = Array.from({ length: 24 }, (_, h) => [String(h), `${(h + 11) % 12 + 1} ${h < 12 ? "AM" : "PM"}`]);
+const NIGHT_PCTS = ["8", "10", "15", "20", "25", "30", "40", "50", "60", "75", "100"];
+// the screens, in the order the cards show them
+const SCREENS = [["graph", "Tide graph"], ["level", "Water level"], ["event", "Next tide"], ["current", "Current now"], ["clock", "Clock and moon"]];
 // the same choices as the clock's own ROTATE SCREENS menu (core/menu.c)
 const ROTATES = [["press", "Only on a button press"], ["10", "10 s"], ["15", "15 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"], ["600", "10 min"], ["900", "15 min"]];
 
-const select = (key, options) => el("select", { name: key, id: `cfg-${key}` },
+const select = (key, options, props = {}) => el("select", { name: key, id: `cfg-${key}`, ...props },
   ...options.map(([v, t]) => el("option", { value: v }, t)));
 const check = (key, text) => el("label", { class: "check" }, el("input", { type: "checkbox", name: key, id: `cfg-${key}` }), text);
 const field = (text, input, cls = "f") => el("label", { class: cls }, text, input);
 const num = (key, min, max, step = 1) => el("input", { type: "number", name: key, id: `cfg-${key}`, min, max, step });
 const fieldset = (legend, ...kids) => el("fieldset", {}, el("legend", {}, legend), ...kids);
 const row = (...kids) => el("div", { class: "row" }, ...kids);
-const hint = (text) => el("p", { class: "hint" }, text);
+const hint = (text, props = {}) => el("p", { class: "hint", ...props }, text);
+const toggle = (name, id, label) => el("label", { class: "switch" }, el("span", { class: "visually-hidden" }, label),
+  el("input", { type: "checkbox", role: "switch", name, id }),
+  el("span", { class: "on-t", "aria-hidden": "true" }, "On"), el("span", { class: "off-t", "aria-hidden": "true" }, "Off"));
+// a choice of two or three side by side: radios in a fieldset
+const segment = (key, legend, options) => el("fieldset", { class: "plain" }, el("legend", {}, legend),
+  el("div", { class: "segr" }, ...options.map(([v, t]) => el("label", { id: `cfg-${key}-${v}-f` },
+    el("input", { type: "radio", name: key, value: v, id: `cfg-${key}-${v}` }), t))));
+const block = (title, aside, ...kids) => el("div", { class: "set" },
+  el("div", { class: "set-h" }, el("h3", {}, title), aside ? el("span", { class: "aside", id: aside.id }, aside.text || "") : ""), ...kids);
+
+/** A picture card: a checkbox or radio, a title, and the clock's own panel. */
+function pic(type, key, value, title, sub) {
+  const mini = el("div", { class: "mini" }, el("p", { class: "ph", hidden: true }));
+  const input = el("input", { type, name: key, value, id: `cfg-${key}-${value}` });
+  const card = el("label", { class: "pic", id: `cfg-${key}-${value}-card` },
+    el("span", { class: "pic-h" }, input, el("span", {}, title, sub ? el("small", {}, sub) : "")),
+    el("span", { class: "badge", hidden: true }), mini);
+  return { card, mini, input };
+}
+
+const picCards = [];         // {card, mini, input, key, value, entry}
 
 function buildForm() {
   const f = $("cfg");
+  const screenPics = SCREENS.map(([v, t]) => ({ ...pic("checkbox", "screens", v, t), key: "screens", value: v }));
+  const flowPics = FLOWS.map(([v, t, sub]) => ({ ...pic("radio", "flow", v, t, sub), key: "flow", value: v }));
+  picCards.push(...screenPics, ...flowPics);
+  const markInput = el("input", { type: "number", name: "mark_ft", id: "cfg-mark_ft", min: -5, max: 20, step: 0.1, inputmode: "decimal" });
   f.append(
-    fieldset("Screens",
-      row(...SCREENS.map(([v, t]) => el("label", { class: "check" },
-        el("input", { type: "checkbox", name: "screens", value: v, id: `cfg-screens-${v}` }), t))),
-      row(field("At power on", select("screen", SCREENS)), field("Next screen", select("rotate", ROTATES)))),
-    fieldset("Tide graph",
-      row(field("Hours across", select("graph", GRAPHS)),
-        field("Hours before now", num("past", 0, 23))),
-      hint("Day and Ahead line the columns up with the hour marks on the case. Ahead keeps the last 3 hours and shows tomorrow's hours dimmed."),
-      row(field("Current", select("flow", FLOWS), "f grow")),
-      row(check("partial", "Part-lit bar tops"), check("slack", "Slack water marks")),
-      row(check("sun", "Sun on the top row"), check("moon", "Moon on the top row")),
-      row(field("Lowest (ft)", num("min_ft", -20, 40)), field("Highest (ft)", num("max_ft", -20, 40))),
-      el("p", { class: "hint", id: "cfg-range-note" }, "The water level that fills the graph and the level screen. Choosing a station sets these from its predicted tides.")),
-    fieldset("Time and text",
-      row(field("Time zone", select("zone", ZONES.map(([v, t]) => [v, `${t} (${v})`]))),
-        field("Clock", select("clock", [["12", "12 hour"], ["24", "24 hour"]]))),
-      row(check("time", "Time on the clock screen"), check("phase", "Moon phase on the clock screen")),
-      row(field("Scrolling text", select("text", [["slow", "Slow"], ["medium", "Medium"], ["fast", "Fast"]])))),
-    fieldset("Brightness",
-      row(el("label", { class: "f grow" }, el("span", {}, "Brightness ", el("output", { id: "cfg-brightness-out" })),
-        el("input", { type: "range", name: "brightness", id: "cfg-brightness", min: 1, max: 100, step: 1 }))),
-      hint("At any brightness the firmware keeps the LEDs under its fixed limit of about 1 A."),
-      row(field("Night dimming", select("night", NIGHTS)), field("Night brightness (%)", num("night_pct", 8, 100))),
-      hint("By the clock's time. At night the clock is never brighter than the night brightness, a button press included.")),
-    fieldset("Place and GPS",
-      row(field("Latitude", num("lat", -90, 90, 0.001)), field("Longitude", num("lon", -180, 180, 0.001)),
-        el("button", { type: "button", class: "tool", id: "cfg-from-station" }, "Use the tide station's")),
-      hint("For sunrise, sunset and the moon on the top row."),
-      row(field("Stale after (minutes)", num("stale", 1, 10000)))),
+    block("Brightness", { id: "cfg-brightness-out" },
+      el("label", { class: "visually-hidden", for: "cfg-brightness" }, "Brightness"),
+      el("input", { type: "range", name: "brightness", id: "cfg-brightness", min: 1, max: 100, step: 1 }),
+      hint("At any brightness the firmware keeps the LEDs under its fixed limit of about 1 A.")),
+    el("div", { class: "set" },
+      el("div", { class: "set-h" }, el("h3", { id: "cfg-night-h" }, "Night dimming"), toggle("night_on", "cfg-night-on", "Night dimming")),
+      el("div", { class: "grid3", id: "cfg-night-times" },
+        field("From", select("night_from", HOURS)), field("Until", select("night_to", HOURS)),
+        field("Dim to", select("night_pct", NIGHT_PCTS.map((p) => [p, `${p} %`])))),
+      hint("By the clock's time. At night the clock is never brighter than this, a button press included.")),
+    block("Screens", { id: "cfg-screens-count" },
+      el("div", { class: "pics", role: "group", "aria-labelledby": "cfg-screens-h" }, ...screenPics.map((p) => p.card)),
+      hint("Current now shows the current's speed and direction at the current station: a prediction for that spot, not for navigation or diving. It needs a current station and firmware 1.7.", { id: "cfg-current-note" })),
+    el("div", { class: "set" }, el("div", { class: "grid2" },
+      field("Change screen every", select("rotate", ROTATES)),
+      segment("graph", "Graph shows", [["day", "Today"], ["ahead", "Next 24 hours"]])),
+    hint("Today runs midnight to midnight under the hour marks. Next 24 hours keeps each column under its mark but shows the next time that hour comes round: the last 3 hours stay, and tomorrow's hours are dimmed.")),
+    block("Current style", { id: "cfg-flow-aside", text: "how moving water shows" },
+      el("div", { class: "pics", role: "radiogroup", "aria-label": "Current style" }, ...flowPics.map((p) => p.card)),
+      hint("", { id: "cfg-flow-note" })),
+    el("div", { class: "set" }, el("div", { class: "grid2" },
+      field("Time zone", select("zone", ZONES.map(([v, t]) => [v, `${t} (${v})`]))),
+      segment("clock", "Clock", [["12", "12 hour"], ["24", "24 hour"]]))),
+    el("details", { class: "more", id: "cfg-more" }, el("summary", {}, "More settings"),
+      fieldset("Screens",
+        row(field("At power on", select("screen", SCREENS))),
+        hint("The screen the clock starts on. Shown only when screens change on a button press: otherwise the rotation moves on within the minute.", { id: "cfg-screen-note" }),
+        row(check("time", "Time on the clock screen"), check("phase", "Moon phase on the clock screen")),
+        row(field("Scrolling text", select("text", [["slow", "Slow"], ["medium", "Medium"], ["fast", "Fast"]])))),
+      fieldset("Tide graph",
+        row(check("sun", "Sun on the top row"), check("moon", "Moon on the top row")),
+        row(check("partial", "Part-lit bar tops"), check("slack", "Slack water marks")),
+        row(el("label", { class: "check" }, el("input", { type: "radio", name: "graph", value: "rolling", id: "cfg-graph-rolling" }),
+          "Rolling graph, around now"), field("Hours before now", num("past", 0, 23))),
+        hint("A rolling graph's columns don't line up with the hour marks on the case."),
+        row(field("Lowest (ft)", num("min_ft", -20, 40)), field("Highest (ft)", num("max_ft", -20, 40))),
+        el("p", { class: "hint", id: "cfg-range-note" }, "The water level that fills the graph and the level screen. Choosing a station sets these from its predicted tides.")),
+      fieldset("Tide mark",
+        row(toggle("mark_on", "cfg-mark-on", "Tide mark"), field("Below (ft)", markInput)),
+        hint("A dim line across the hours when the water is below this height: for a beach, a dock or a boat ramp. It is accurate to one row of the graph (1¾ ft on the usual scale), so take it as a mark, never as a promise that the water is deep or shallow enough. Needs firmware 1.7.", { id: "cfg-mark-note" })),
+      fieldset("Place and GPS",
+        row(field("Latitude", num("lat", -90, 90, 0.001)), field("Longitude", num("lon", -180, 180, 0.001)),
+          el("button", { type: "button", class: "tool", id: "cfg-from-station" }, "Use the tide station's")),
+        hint("For sunrise, sunset and the moon on the top row. It stays out of the link for another computer."),
+        row(field("Stale after (minutes)", num("stale", 1, 10000))))),
   );
+  $("cfg-screens-count").parentElement.querySelector("h3").id = "cfg-screens-h";
   f.addEventListener("change", onFormChange);
   f.addEventListener("input", (e) => {
     if (e.target.name === "brightness") $("cfg-brightness-out").textContent = `${e.target.value} %`;
   });
   $("cfg-from-station").addEventListener("click", () => {
     const pos = stationPosition();
-    if (!pos) { say("cfg-status", "Choose a tide station first (Find stations, above).", "bad"); return; }
+    if (!pos) { say("cfg-status", "Choose a tide station first (Choose the stations, above).", "bad"); return; }
     applyChange({ lat: pos.lat.toFixed(3), lon: pos.lon.toFixed(3) });
   });
 }
 
+/** The cards' panels, once the cards' clock is running. */
+function buildCards() {
+  for (const p of picCards) {
+    const what = p.key === "flow" ? { flow: p.value } : { mode: SCREEN_MODES.indexOf(p.value) };
+    p.entry = cards.add(p.mini, p.card, what, `${p.card.querySelector(".pic-h > span").firstChild.textContent}, on the clock`);
+    if (p.value === "current" && !cards.hasCurrentScreen) {
+      p.entry.unsupported = true;
+      const ph = p.mini.querySelector(".ph");
+      ph.textContent = "Drawn by firmware 1.7";
+      ph.hidden = false;
+      p.mini.append(ph);
+    }
+  }
+}
+
+/** The notes on the cards: what the preview's station or the clock can't show. */
+function drawCardNotes() {
+  const hasCurrent = previewPack ? !!previewPack.info?.current : !!samplePack?.current;
+  const cur = picCards.find((p) => p.value === "current");
+  if (cur) {
+    const badge = cur.card.querySelector(".badge");
+    const old = clock && olderVersion(clock.fwVersion, "1.7");
+    badge.textContent = old ? `This clock: firmware ${clock.fwVersion}` : !hasCurrent ? "No current station" : "";
+    badge.hidden = !badge.textContent;
+  }
+  if ($("cfg-flow-note")) {
+    $("cfg-flow-note").textContent = hasCurrent ? "Without a current station the bars stay blue, whatever the style."
+      : "The preview's station has no current station, so these look alike: choose a current station to see them.";
+  }
+}
+
+// settings that are on or off
 const ONOFF = ["partial", "slack", "sun", "moon", "time", "phase"];
 
 function fillForm(s) {
-  settingsNow = s;
+  settingsNow = { ...s, ...extra };
+  s = settingsNow;
   const f = $("cfg");
   const on = new Set((s.screens || "").split(","));
   for (const [v] of SCREENS) $(`cfg-screens-${v}`).checked = on.has(v);
+  $("cfg-screens-count").textContent = `${SCREENS.filter(([v]) => on.has(v)).length} of ${SCREENS.length} on`;
   for (const k of ONOFF) if ($(`cfg-${k}`)) $(`cfg-${k}`).checked = s[k] === "on";
-  for (const k of ["screen", "graph", "flow", "zone", "clock", "text", "past", "min_ft", "max_ft", "lat", "lon", "stale", "brightness", "night_pct"]) {
+  for (const k of ["screen", "zone", "text", "past", "min_ft", "max_ft", "lat", "lon", "stale", "brightness"]) {
     const input = f.elements[k];
     if (input && s[k] !== undefined) input.value = s[k];
   }
+  for (const k of ["graph", "flow", "clock"]) {
+    for (const r of f.querySelectorAll(`input[name="${k}"]`)) r.checked = r.value === s[k];
+  }
+  $("cfg-graph-rolling").checked = s.graph === "rolling";
   const rot = $("cfg-rotate");
-  if (![...rot.options].some((o) => o.value === s.rotate)) rot.append(el("option", { value: s.rotate }, `${s.rotate} s`));
+  if (s.rotate !== undefined && ![...rot.options].some((o) => o.value === s.rotate)) rot.append(el("option", { value: s.rotate }, `${s.rotate} s`));
   rot.value = s.rotate;
-  const night = $("cfg-night");
-  if (s.night && ![...night.options].some((o) => o.value === s.night)) night.append(el("option", { value: s.night }, s.night.replace("-", ":00 to ") + ":00"));
-  if (s.night) night.value = s.night;
-  // only a rolling graph has hours before now; midnight to midnight is fixed
+  // night: off, or from-to hours
+  const night = /^(\d+)-(\d+)$/.exec(s.night || "");
+  $("cfg-night-on").checked = !!night;
+  $("cfg-night_from").value = night ? night[1] : "22";       // off: the menu's 10P-6A, ready to switch on
+  $("cfg-night_to").value = night ? night[2] : "6";
+  const pct = $("cfg-night_pct");
+  if (s.night_pct !== undefined && ![...pct.options].some((o) => o.value === s.night_pct)) pct.append(el("option", { value: s.night_pct }, `${s.night_pct} %`));
+  if (s.night_pct !== undefined) pct.value = s.night_pct;
+  for (const k of ["night_from", "night_to"]) $(`cfg-${k}`).disabled = !night;
+  // the tide mark: off, or a height
+  const mark = s.mark && s.mark !== "off" ? s.mark : null;
+  $("cfg-mark-on").checked = !!mark;
+  if (mark) $("cfg-mark_ft").value = mark;
+  $("cfg-mark_ft").disabled = !mark;
+  // only a rolling graph has hours before now; the start screen matters only without rotation
   $("cfg-past").closest("label").hidden = s.graph !== "rolling";
+  $("cfg-screen").closest("label").hidden = s.rotate !== "press" && s.rotate !== "0";
   showScreenButtons(on);
   $("cfg-brightness-out").textContent = `${s.brightness} %`;
-  if (!clock) $("cfg-brightness").max = 100;
+  $("cfg-brightness").max = 100;
+  syncCards();
+  updateBar();
+}
+
+let cardsSynced = "";
+/** The cards take the preview's settings (other than the screens), and are drawn again if they changed. */
+function syncCards() {
+  if (!cards) return;
+  const key = JSON.stringify({ ...settingsNow, screens: 0, rotate: 0, screen: 0 });
+  if (key === cardsSynced) return;
+  cardsSynced = key;
+  cards.settings(settingsNow);
+  cards.drawAll(previewUtc());
 }
 
 function formValue(name) {
   const f = $("cfg");
-  if (name === "screens") return SCREENS.map(([v]) => v).filter((v) => $(`cfg-screens-${v}`).checked).join(",");
+  if (name === "screens") return SCREEN_TOKENS.filter((v) => $(`cfg-screens-${v}`).checked).join(",");
   if (ONOFF.includes(name)) return f.elements[name].checked ? "on" : "off";
+  if (name === "night") return $("cfg-night-on").checked ? `${$("cfg-night_from").value}-${$("cfg-night_to").value}` : "off";
+  if (name === "mark") {
+    const v = parseFloat($("cfg-mark_ft").value);
+    return $("cfg-mark-on").checked ? (Number.isFinite(v) ? Math.max(-5, Math.min(20, v)) : 2).toFixed(1) : "off";
+  }
+  if (["graph", "flow", "clock"].includes(name)) return f.querySelector(`input[name="${name}"]:checked`)?.value ?? "";
   return String(f.elements[name].value).trim();
 }
 
+// form controls that make up one setting
+const PART_OF = { night_on: "night", night_from: "night", night_to: "night", mark_on: "mark", mark_ft: "mark" };
+
 async function onFormChange(e) {
-  const name = e.target.name;
+  const name = PART_OF[e.target.name] || e.target.name;
   if (!name) return;
+  if (name === "mark" && e.target.name === "mark_on" && e.target.checked && !$("cfg-mark_ft").value) $("cfg-mark_ft").value = "2.0";
   const value = formValue(name);
   if (name === "screens" && !value) {
     say("cfg-status", "Keep at least one screen on.", "bad");
@@ -279,73 +452,239 @@ async function onFormChange(e) {
   await applyChange(change);
 }
 
+/**
+ * The part of a change the preview's copy of the core takes: without 1.7 it has no tide
+ * mark and no current-now screen. What it can't take is kept in `extra`.
+ */
+function forPreview(change) {
+  const out = { ...change };
+  if (!previewCaps.v17) {
+    if ("mark" in out) { extra.mark = out.mark; delete out.mark; }
+    if (out.screen === "current") { extra.screen = out.screen; delete out.screen; } else if ("screen" in out) delete extra.screen;
+    if ("screens" in out) {
+      const list = out.screens.split(",");
+      if (list.includes("current")) {
+        extra.screens = out.screens;
+        const rest = list.filter((v) => v !== "current").join(",");
+        if (rest) out.screens = rest; else delete out.screens;
+      } else delete extra.screens;
+    }
+  }
+  return out;
+}
+
+/** The preview's settings now, with what only the page keeps. */
+async function previewSettings() { return { ...(await sim.get()), ...extra }; }
+
+/** Settings onto the preview only, one at a time if it refuses them together. */
+async function toPreview(values) {
+  const { lat, lon, ...rest } = forPreview(values);
+  await sim.set(rest).catch(async () => {
+    for (const [k, v] of Object.entries(rest)) await sim.set({ [k]: v }).catch(() => { extra[k] = v; });
+  });
+  if (lat !== undefined) await sim.set({ lat, lon }).catch(() => {});
+  fillForm(await previewSettings());
+}
+
 /** Preview first (the clock's own checks), then the connected clock. */
 async function applyChange(change) {
+  const extraBefore = { ...extra };
   try {
-    await sim.set(change);
+    await sim.set(forPreview(change));
   } catch (err) {
+    extra = extraBefore;
     say("cfg-status", `${Object.keys(change).join(" and ")}: ${err.message}`, "bad");
-    fillForm(await sim.get());
-    return;
+    fillForm(await previewSettings());
+    return false;
   }
   const before = settingsNow;
-  fillForm(await sim.get());
-  if (change.screen !== undefined) core.clock.show(SCREEN_MODES.indexOf(change.screen), performance.now());
+  fillForm(await previewSettings());
+  if (change.screen !== undefined) showScreen(SCREEN_MODES.indexOf(change.screen));
   else showChange(change, before);
-  if (!clock) { say("cfg-status", "Shown on the preview. Connect the clock to send it there."); return; }
-  if (needs16(change) && olderVersion(clock.fwVersion, "1.6")) {
-    say("cfg-status", `Shown on the preview. This clock runs firmware ${clock.fwVersion ?? "1.1 or earlier"}: update it to 1.6 or later for this setting.`, "bad");
-    return;
+  const unseen = !previewCaps.v17 && ("mark" in change || /current/.test(`${change.screens}${change.screen}`))
+    ? " The preview's copy of the clock's code is older than firmware 1.7, so it can't show this yet." : "";
+  if (!clock) {
+    say("cfg-status", `Shown on the preview.${unseen} ${phone ? "Copy the link for your computer to send it there." : "Connect the clock to send it there."}`);
+    updateBar();
+    return true;
+  }
+  if (!takes(clock.fwVersion, change)) {
+    say("cfg-status", `Shown on the preview. This clock runs firmware ${clock.fwVersion ?? "1.1 or earlier"}: update it to ${needsVersion(change)} or later for this setting.`, "bad");
+    updateBar();
+    return false;
   }
   try {
     await clock.set(change);
-    unsaved = true;
-    say("cfg-status", "Changed on the clock. Save to keep it after the clock restarts.");
+    Object.assign(onClock, change);
+    say("cfg-status", `Changed on the clock.${unseen} Save to keep it after the clock restarts.`);
   } catch (err) {
     say("cfg-status", `The clock refused it: ${err.message}`, "bad");
   }
+  updateBar();
   refreshUsb();
+  return true;
 }
-
-$("cfg-save").addEventListener("click", async () => {
-  try {
-    await clock.save();
-    unsaved = false;
-    say("cfg-status", "Saved on the clock.", "good");
-  } catch (err) { say("cfg-status", `Couldn't save: ${err.message}`, "bad"); }
-  refreshUsb();
-});
 
 $("cfg-read").addEventListener("click", () => readClockSettings());
 
 $("cfg-defaults").addEventListener("click", async () => {
   await sim.defaults();
-  const d = await sim.get();
-  fillForm(d);
+  extra = {};
+  if (!previewCaps.v17) extra.mark = "off";
+  fillForm(await previewSettings());
   if (clock) {
     try {
       await clock.defaults();
-      unsaved = true;
+      onClock = await clock.get();
       say("cfg-status", "Back to the defaults on the clock. Save to keep them.");
     } catch (err) { say("cfg-status", `The clock refused it: ${err.message}`, "bad"); }
     refreshUsb();
   } else say("cfg-status", "Back to the defaults on the preview.");
+  updateBar();
 });
 
-/** The clock's settings, onto the preview and the form. */
+/** The clock's settings, onto the preview and the form; they're what Undo goes back to. */
 async function readClockSettings() {
   try {
     const s = await clock.get();
-    const { lat, lon, ...rest } = s;
-    // the clock's values first (it may allow more than this page's build), then the place
-    await sim.set(rest).catch(async () => {
-      for (const [k, v] of Object.entries(rest)) await sim.set({ [k]: v }).catch(() => {});
-    });
-    await sim.set({ lat, lon }).catch(() => {});
-    fillForm(await sim.get());
-    $("cfg-brightness").max = 100;
+    saved = { ...s };
+    onClock = { ...s };
+    extra = {};
+    if (!previewCaps.v17) extra.mark = s.mark ?? "off";
+    await toPreview(s);
     say("cfg-status", "Read the clock's settings.", "good");
   } catch (err) { say("cfg-status", `Couldn't read the settings: ${err.message}`, "bad"); }
+  updateBar();
+}
+
+// ---- the clock bar: what the clock has that isn't saved, Undo and Save --------------------
+
+let saved = {};              // what Undo goes back to: the clock's saved settings, or the page's starting ones
+let onClock = {};            // the connected clock's settings now (saved plus what the page sent)
+let phone = false;           // this browser can't reach the clock (no Web Serial): it copies a link instead
+let fromLink = null;         // settings from a link made on a phone, still to go to the clock
+let lastCount = 0;
+
+/** Changes not saved: on the clock when one is connected, else on the preview against where it started. */
+function pending() {
+  return clock ? changes(saved, onClock) : changes(saved, settingsNow);
+}
+
+function updateBar() {
+  const { count } = pending();
+  const box = $("cb-changes");
+  const text = count === 0 ? (clock ? "Saved" : "No changes")
+    : `${count} change${count === 1 ? "" : "s"} ${clock ? "not saved" : savedFromDefaults ? "from the defaults" : "on the preview"}`;
+  $("cb-count").textContent = text;
+  box.classList.toggle("none", count === 0);
+  $("cfg-save").disabled = !clock || (count === 0 && !clockUnsaved);
+  $("cb-undo").disabled = count === 0 || updating;
+  // spoken once when changes appear, and once when they're gone, not on every change
+  if ((count > 0) !== (lastCount > 0)) $("cb-say").textContent = count > 0 ? `${text}.` : clock ? "No changes left to save." : "";
+  lastCount = count;
+  // the state of the clock
+  const dot = $("cb-dot");
+  dot.className = `dot${clock ? " on" : stale ? " amber" : ""}`;
+  $("cb-text").textContent = clock ? `Clock connected · firmware ${clock.fwVersion} · ${clockStation}`
+    : stale ? `Clock connected · firmware ${stale.fwVersion ?? "1.1 or earlier"} · update needed`
+    : phone ? "This browser can't connect to the clock" : "No clock connected";
+  $("cb-connect").hidden = phone || !!transport || updating;
+}
+let savedFromDefaults = true;
+let clockUnsaved = false;     // INFO says settings=unsaved
+let clockStation = "";
+
+$("cfg-save").addEventListener("click", async () => {
+  try {
+    await clock.save();
+    saved = { ...onClock };
+    clockUnsaved = false;
+    say("cfg-status", "Saved on the clock.", "good");
+  } catch (err) { say("cfg-status", `Couldn't save: ${err.message}`, "bad"); }
+  updateBar();
+  refreshUsb();
+});
+
+$("cb-undo").addEventListener("click", () => undo());
+
+/**
+ * Back to the saved settings. Firmware 1.7 does it itself (REVERT, which answers as GET);
+ * older firmware gets the settings the page last read or saved, in one SET. With no clock,
+ * the preview goes back to where it started.
+ */
+async function undo() {
+  if (clock) {
+    try {
+      if (!olderVersion(clock.fwVersion, "1.7")) {
+        const s = await clock.revert();
+        saved = { ...s };
+        onClock = { ...s };
+      } else {
+        const back = revertChange(saved, onClock);
+        await clock.set(back);
+        Object.assign(onClock, back);
+      }
+      extra = {};
+      if (!previewCaps.v17) extra.mark = onClock.mark ?? "off";
+      await toPreview(onClock);
+      say("cfg-status", "Back to the settings saved on the clock.", "good");
+    } catch (err) {
+      say("cfg-status", `Couldn't undo: ${err.message}`, "bad");
+    }
+    refreshUsb();
+  } else {
+    const back = revertChange(saved, settingsNow);
+    await toPreview(back);
+    say("cfg-status", "Back to where the preview started.");
+  }
+  updateBar();
+}
+
+// a clock with changes not saved: say so before the page goes
+addEventListener("beforeunload", (e) => {
+  if (clock && pending().count > 0) { e.preventDefault(); e.returnValue = ""; }
+});
+
+$("cb-connect").addEventListener("click", () => connect([{ usbVendorId: SEEED_VID }]));
+
+/** The link for a computer: the display settings in its # part, which never reaches a server. No location. */
+function linkForComputer() {
+  return `${location.origin}${location.pathname}${encodeLink(settingsNow, defaults)}`;
+}
+
+$("cb-copy").addEventListener("click", async () => {
+  const url = linkForComputer();
+  $("cb-link").value = url;
+  $("cb-copy-out").hidden = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    say("cfg-status", "Copied. Open the link on a computer, in Chrome or Edge, connect the clock there and save.", "good");
+  } catch {
+    say("cfg-status", "Copy the link below and open it on a computer, in Chrome or Edge.");
+    $("cb-link").select();
+  }
+});
+
+/** Settings from a link (made on a phone): onto the preview now, and onto the clock once it's connected. */
+async function useLink() {
+  fromLink = decodeLink(location.hash);
+  if (!fromLink) return;
+  await toPreview(fromLink);
+  say("cfg-status", `These ${Object.keys(fromLink).length} settings came from a link and are on the preview. Connect the clock to send them, then save.`);
+  updateBar();
+}
+
+/** After connecting: the link's settings go to the clock as changes, to save or undo. */
+async function sendLink() {
+  if (!fromLink || !clock) return;
+  const change = Object.fromEntries(Object.entries(fromLink).filter(([k, v]) => takes(clock.fwVersion, { [k]: v })));
+  const left = Object.keys(fromLink).filter((k) => !(k in change));
+  fromLink = null;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!Object.keys(change).length) return;
+  if (await applyChange(change)) {
+    say("cfg-status", `The settings from the link are on the clock${left.length ? ` (not ${left.join(", ")}: they need newer firmware)` : ""}. Save to keep them.`);
+  }
 }
 
 // ---- the real clock over USB --------------------------------------------------------
@@ -396,7 +735,7 @@ async function openPort(port) {
     return;
   }
   transport = t;
-  unsaved = false;
+  clockUnsaved = false;
   if (siteFw && olderVersion(link.fwVersion, siteFw.version)) {
     stale = link;
     document.body.classList.add("fw-stale");
@@ -409,10 +748,14 @@ async function openPort(port) {
     return;
   }
   clock = link;
+  savedFromDefaults = false;
   say("usb-status", "Connected.", "good");
-  await refreshUsb();
   await readClockSettings();
+  await refreshUsb();
+  await sendLink();
+  drawCardNotes();
   updateButtons();
+  poll();
 }
 
 function showUpdate(title, why) {
@@ -437,29 +780,107 @@ async function disconnect(note = "Disconnected.") {
   if (t) await t.close();
   $("usb-info").hidden = true;
   say("usb-status", note);
+  clockUnsaved = false;
+  drawCardNotes();
   updateButtons();
 }
 
+let lastInfo = null;
+let busy = 0;                // sending a station or settings: no polling meanwhile
+
+/** INFO: the station (which the preview follows) and whether the settings are saved. */
 async function refreshUsb() {
   const l = clock || stale;
   if (!l) return;
   try {
-    const i = await l.info();
+    busy++;
+    const i = parseInfo(await l.cmd("INFO"));
     $("usb-info").hidden = false;
-    $("usb-station").textContent = i.station === "built-in" ? "Built in (Roche Harbor)" : `${i.station}, ${i.years} (${i.source})`;
-    $("usb-current").textContent = i.current === "-" ? "None" : i.current;
+    $("usb-station").textContent = i.builtIn ? "Built in (Roche Harbor)"
+      : `${i.station}${i.years ? `, ${i.years.join(" to ")}` : ""}${i.source ? ` (${i.source})` : ""}`;
+    $("usb-current").textContent = i.current ? `${i.current}${i.bin != null ? `, bin ${i.bin}` : ""}` : "None";
     const label = { saved: "Saved", default: "Defaults (never saved)", unsaved: "Changed, not saved" }[i.settings] || i.settings;
     $("usb-settings").textContent = label;
     $("usb-settings").className = i.settings === "unsaved" ? "unsaved" : "";
-    unsaved = i.settings === "unsaved";
+    const was = lastInfo;
+    lastInfo = i;
+    clockUnsaved = i.settings === "unsaved";
+    // saved on the clock's own menu: that saves what the page sent too
+    if (clock && was?.settings === "unsaved" && i.settings !== "unsaved" && pending().count > 0) {
+      saved = { ...onClock };
+      say("cfg-status", "The clock saved its settings (from its own menu), these changes with them.", "good");
+    }
+    if (clock) followClock(i);
   } catch (err) {
     await disconnect(`Lost the clock: ${err.message}`);
+  } finally {
+    busy--;
   }
   updateButtons();
 }
 
+// while the page is in view, INFO every few seconds: the clock's own menu may save or change things
+let pollTimer = 0;
+function poll() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    if (!clock) return;
+    if (!document.hidden && !busy && !updating) await refreshUsb();
+    poll();
+  }, 4000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && clock) refreshUsb(); });
+
+/**
+ * The preview follows the connected clock's station: the same file, rebuilt from NOAA (or the
+ * browser's copy of it), or the built-in station. Offline, or a station NOAA doesn't know: the
+ * preview keeps its station and says so.
+ */
+let following = "";
+async function followClock(i) {
+  const want = JSON.stringify([i.station, i.current, i.bin, i.offset, i.factor]);
+  if (want === following) return;
+  following = want;
+  if (i.builtIn) {
+    clockStation = "built-in station (Roche Harbor)";
+    previewPack = { info: null, key: "built-in" };
+    await previewStation(null);
+    setPreviewName(null, "The clock's own station: built into its firmware.");
+    updateBar();
+    return;
+  }
+  clockStation = `${i.station}${i.current ? ` + ${i.current}` : ""}`;
+  updateBar();
+  // the station file this page just built and sent: no need to ask NOAA
+  if (built && built.info.tide.id === i.station && (built.info.current?.id ?? null) === i.current
+    && (i.bin == null || built.info.current?.bin === i.bin)) {
+    clockStation = `${built.info.tide.name}${built.info.current ? ` + ${built.info.current.name}` : ""}`;
+    previewPack = { blob: built.blob, info: built.info };
+    await previewStation(built.blob);
+    setPreviewName(built.info);
+    updateBar();
+    return;
+  }
+  $("pv-station").textContent = `Preview: getting the clock's station (${clockStation}) from NOAA…`;
+  try {
+    const out = await packForInfo(noaa, i, { storage: localStorage });
+    if (following !== want) return;
+    const inf = packInfo(out.blob);
+    previewPack = { ...out, info: inf };
+    await previewStation(out.blob);
+    clockStation = `${inf.tide.name}${inf.current ? ` + ${inf.current.name}` : ""}`;
+    const guessed = out.assumed.map((a) => (a === "depth" ? `the current at NOAA's first depth (bin ${inf.current?.bin})` : "no adjustment for your exact spot"));
+    setPreviewName(inf, guessed.length ? `This clock's firmware doesn't say everything about its station file, so the preview assumes ${guessed.join(" and ")}.` : "");
+  } catch (err) {
+    if (following !== want) return;
+    setPreviewName(previewPack ? previewPack.info : samplePack, `The clock's station (${clockStation}) couldn't be fetched from NOAA (${err.message.replace(/\.$/, "")}), so the preview shows ${previewPack?.info ? "the station it had" : "the sample station"}.`);
+  }
+  updateBar();
+}
+
 function updateButtons() {
   const on = !!clock;
+  updateBar();
   $("usb-connect").hidden = !!transport;
   $("usb-any").hidden = !!transport;
   $("usb-disconnect").hidden = !transport;
@@ -468,7 +889,6 @@ function updateButtons() {
   $("fw-again").disabled = !on || !siteFw || updating;
   $("fw-go").disabled = updating;
   $("legacy-boot").disabled = updating || !$("legacy-ack").checked;
-  $("cfg-save").disabled = !on || !unsaved;
   $("cfg-read").disabled = !on;
   $("st-clear").disabled = !on;
   $("st-push").disabled = !on || !built || !built.check?.passed;
@@ -661,24 +1081,126 @@ function stationPosition() {
 // (so the last year the file can be checked against).
 const LAST_YEAR = 2099;
 
+// where the list measures from: a station found by name, your location, or a typed position
+let place = { kind: "place" };
+
 $("st-here").addEventListener("click", () => {
-  if (!navigator.geolocation) { say("st-status", "This browser can't share your location; type it in.", "bad"); return; }
+  if (!navigator.geolocation) { say("st-status", "This browser can't share your location; search by name or type it in.", "bad"); return; }
   say("st-status", "Asking for your location…");
   navigator.geolocation.getCurrentPosition((p) => {
     $("st-lat").value = p.coords.latitude.toFixed(3);
     $("st-lon").value = p.coords.longitude.toFixed(3);
     say("st-status", "");
+    place = { kind: "you" };
     find();
-  }, () => say("st-status", "No location: type the latitude and longitude instead.", "bad"), { timeout: 15000 });
+  }, () => say("st-status", "No location: search by name, or type the latitude and longitude instead.", "bad"), { timeout: 15000 });
 });
 
-$("st-find").addEventListener("click", () => find());
+$("st-find").addEventListener("click", () => { place = { kind: "place" }; find(); });
+
+// ---- by name: NOAA's station names (no towns), then what is near the match ----
+
+let listsLoaded = false;
+
+async function lists() {
+  if (!listsLoaded) say("st-status", "Downloading NOAA's station lists (about 6 MB, once)…");
+  const out = await Promise.all([noaa.tideListing(), noaa.currentListing()]);
+  listsLoaded = true;
+  return out;
+}
+
+$("st-search-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("st-q").value.trim();
+  const words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.length) { say("st-status", "Type part of a NOAA station's name: a harbour, point, bay or channel.", "bad"); return; }
+  $("st-search").disabled = true;
+  let tides, currents;
+  try {
+    [tides, currents] = await lists();
+  } catch (err) {
+    say("st-status", err.message, "bad");
+    return;
+  } finally {
+    $("st-search").disabled = false;
+  }
+  say("st-status", "");
+  const hit = (s) => words.every((w) => s.name.toLowerCase().includes(w) || (s.state || "").toLowerCase() === w);
+  const seen = new Set();
+  const matches = [
+    ...tides.filter(hit).map((s) => ({ id: s.id, name: s.name, state: s.state || "", lat: +s.lat, lon: +s.lng, tide: true })),
+    ...currents.filter(hit).filter((s) => !seen.has(s.id) && seen.add(s.id))
+      .map((s) => ({ id: s.id, name: s.name, state: "", lat: +s.lat, lon: +s.lng, tide: false })),
+  ];
+  if (!matches.length) {
+    $("st-list").hidden = true;
+    say("st-status", `No NOAA station is named like "${q}". NOAA's lists name harbours, points and channels, not towns: try the harbour, or a bigger place nearby, or use your location.`, "bad");
+    return;
+  }
+  if (matches.length === 1) { goToMatch(matches[0]); return; }
+  showMatches(matches);
+});
+
+/** Several stations match: list them, to choose one to look around. */
+function showMatches(matches) {
+  const shown = matches.slice(0, 12);
+  $("st-list-h").textContent = `${matches.length} stations match${matches.length > shown.length ? `; the first ${shown.length}` : ""}. Choose one to see what is near it.`;
+  $("st-list-from").textContent = "";
+  $("st-rows").replaceChildren(...shown.map((m) => stationRow(m, m.tide, `${m.state ? `${m.state} · ` : ""}NOAA ${m.id}`,
+    el("button", { type: "button", class: "tool", "aria-label": `Show ${m.name} and the stations near it`, onclick: () => goToMatch(m) }, "Show"))));
+  $("st-list").hidden = false;
+}
+
+function goToMatch(m) {
+  place = { kind: "match", match: m };
+  $("st-lat").value = m.lat.toFixed(3);
+  $("st-lon").value = m.lon.toFixed(3);
+  find();
+}
+
+function stationRow(s, isTide, sub, button, chosen = false) {
+  return el("div", { class: `srow${chosen ? " chosen" : ""}` },
+    el("span", { class: `mk${isTide ? "" : " c"}${s.unsupported ? " off" : ""}`, "aria-hidden": "true" }),
+    el("span", {}, el("b", {}, s.name), el("small", {}, sub)),
+    el("span", { class: "kind" }, isTide ? "Tide" : "Current"),
+    button);
+}
+
+/** The match, and the tide and current stations nearest it, with a Use button each. */
+async function drawNear() {
+  if (!found) return;
+  let states = new Map();
+  try { states = new Map((await noaa.tideListing()).map((s) => [s.id, s.state || ""])); } catch { /* no states */ }
+  const m = place.kind === "match" ? place.match : null;
+  const from = m ? m.name.split(",")[0] : place.kind === "you" ? "your location" : "the place";
+  $("st-list-h").textContent = m ? "1 match, and what is near it" : "The nearest stations";
+  $("st-list-from").textContent = `distance from ${from}`;
+  const tides = found.tide.slice(0, 4), curs = found.current.slice(0, 4);
+  const rows = [];
+  const use = (s, isTide) => {
+    const chosen = isTide ? choice.tide === s.id : choice.current === s.id;
+    return el("button", { type: "button", class: "tool", disabled: chosen || !!s.unsupported,
+      "aria-label": chosen ? `${s.name}: chosen` : `Use ${s.name} as the ${isTide ? "tide" : "current"} station`,
+      onclick: () => (isTide ? chooseTide(s) : chooseCurrent(s)) }, chosen ? "Chosen" : "Use");
+  };
+  const sub = (s, isTide) => {
+    const st = isTide ? states.get(s.id) : "";
+    const isMatch = m && s.id === m.id;
+    return `${st ? `${st} · ` : ""}NOAA ${s.id} · ${isMatch ? "the match" : `${s.miles} mi`}${s.unsupported ? " · can't be predicted" : ""}`;
+  };
+  const all = [...tides.map((s) => [s, true]), ...curs.map((s) => [s, false])];
+  // the match first, then by distance
+  all.sort((a, b) => (m && b[0].id === m.id) - (m && a[0].id === m.id) || a[0].miles - b[0].miles);
+  for (const [s, isTide] of all) rows.push(stationRow(s, isTide, sub(s, isTide), use(s, isTide), isTide ? choice.tide === s.id : choice.current === s.id));
+  $("st-rows").replaceChildren(...rows);
+  $("st-list").hidden = false;
+}
 
 async function find(keep = false) {
   if (!keep) mapZoom = 1;
   const lat = parseFloat($("st-lat").value), lon = parseFloat($("st-lon").value);
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { say("st-status", "Latitude is -90 to 90 and longitude -180 to 180.", "bad"); return; }
-  if (!found) say("st-status", "Downloading NOAA's station lists (about 5 MB, once)…");
+  if (!found && !listsLoaded) say("st-status", "Downloading NOAA's station lists (about 6 MB, once)…");
   $("st-find").disabled = true;
   try {
     found = await search(noaa, lat, lon, 12);
@@ -700,6 +1222,7 @@ async function find(keep = false) {
   $("st-finder").hidden = false;
   drawPicked();
   drawMap();
+  drawNear();
   $("st-build").disabled = !choice.tide;
 }
 
@@ -723,15 +1246,16 @@ function drawPicked() {
 }
 
 $("pk-bin").addEventListener("change", (e) => { choice.bin = +e.target.value; drawPicked(); });
-$("pk-cur-none").addEventListener("click", () => { choice.current = null; choice.bin = null; drawPicked(); drawMap(); });
+$("pk-cur-none").addEventListener("click", () => { choice.current = null; choice.bin = null; drawPicked(); drawMap(); drawNear(); });
 
-function chooseTide(s) { choice.tide = s.id; $("st-build").disabled = false; drawPicked(); drawMap(); }
+function chooseTide(s) { choice.tide = s.id; $("st-build").disabled = false; drawPicked(); drawMap(); drawNear(); }
 function chooseCurrent(c) {
   if (c.unsupported) return;
   choice.current = c.id;
   choice.bin = c.bins[0].bin;
   drawPicked();
   drawMap();
+  drawNear();
 }
 
 // ---- the map's tooltip -------------------------------------------------------
@@ -897,6 +1421,7 @@ let dragFrom = null, dragMoved = false;
     nlon = ((nlon + 540) % 360) - 180;
     $("st-lat").value = nlat.toFixed(3);
     $("st-lon").value = nlon.toFixed(3);
+    place = { kind: "place" };
     find(true);
   };
   svg.addEventListener("pointerup", end);
@@ -982,7 +1507,7 @@ async function previewSet(change) {
     say("cfg-status", `${Object.keys(change).join(" and ")}: ${err.message}`, "bad");
   }
   const before = settingsNow;
-  fillForm(await sim.get());
+  fillForm(await previewSettings());
   showChange(change, before);
 }
 
@@ -1029,7 +1554,7 @@ async function offerWith(blob, inf) {
     const lat = meta.lat.toFixed(3), lon = meta.lon.toFixed(3);
     withRows.place = { change: { lat, lon }, text: `Location: ${lat}, ${lon}, the tide station's, for sunrise, sunset and the moon` };
   } else {
-    withRows.place = { change: null, text: "Location: NOAA's station list couldn't be reached, so the tide station's position isn't known. Set it under Display settings → Place and GPS." };
+    withRows.place = { change: null, text: "Location: NOAA's station list couldn't be reached, so the tide station's position isn't known. Set it under Display → More settings → Place and GPS." };
   }
   const offer = offerZone(Intl.DateTimeFormat().resolvedOptions().timeZone, meta ? { name: inf.tide.name, std: meta.std } : null);
   withRows.zone = offer.zone
@@ -1054,7 +1579,8 @@ async function useFile(blob) {
   const inf = packInfo(blob);
   if (!inf.crc_ok) throw new Error("This station file is damaged (its checksum doesn't match).");
   built = { blob, info: inf, check: null };
-  await sim.push(blob, crc32(blob));
+  previewPack = { blob, info: inf };
+  await previewStation(blob);
   await offerWith(blob, inf);
   setPreviewName(inf);
   showSummary();
@@ -1126,6 +1652,7 @@ $("st-push").addEventListener("click", async () => {
   bar.value = 0;
   $("st-push").disabled = true;
   say("st-push-status", "Sending…");
+  busy++;
   try {
     if (built.info.current?.kind === "subordinate" && (clock.packVersion ?? 2) < 3) {
       throw new Error("this current station needs the clock's firmware 1.2 or later. Update the clock's firmware (below), then send it again");
@@ -1134,6 +1661,7 @@ $("st-push").addEventListener("click", async () => {
   } catch (err) {
     say("st-push-status", `Not sent: ${err.message}. The clock kept its old station.`, "bad");
     bar.hidden = true;
+    busy--;
     await refreshUsb();
     return;
   }
@@ -1142,11 +1670,12 @@ $("st-push").addEventListener("click", async () => {
   try {
     if (Object.keys(change).length) {
       await sim.set(change).catch(() => {});
-      fillForm(await sim.get());
+      fillForm(await previewSettings());
       await clock.set(change);
+      Object.assign(onClock, change);
       const what = WITH.filter((k) => withRows[k]?.on).map((k) => ({ range: "height range", place: "location", zone: "time zone" }[k]));
       say("st-push-status", `The clock has the new station and is using it now, with its ${what.join(", ").replace(/, ([^,]*)$/, " and $1")}. `
-        + "Save on the clock (under Display settings) to keep those settings after it restarts.", "good");
+        + "Save on the clock (in the bar at the top) to keep those settings after it restarts.", "good");
       say("cfg-status", "Changed on the clock with the station. Save to keep it after the clock restarts.");
     } else {
       say("st-push-status", "The clock has the new station and is using it now.", "good");
@@ -1155,6 +1684,8 @@ $("st-push").addEventListener("click", async () => {
     say("st-push-status", `The clock has the new station, but refused the settings that go with it: ${err.message}.`, "bad");
   } finally {
     bar.hidden = true;
+    busy--;
+    updateBar();
     await refreshUsb();
   }
 });
@@ -1170,36 +1701,65 @@ $("st-clear").addEventListener("click", async () => {
 
 // ---- start --------------------------------------------------------------------------
 
+/** The clock bar's height, for what sticks under it. */
+function measureBar() {
+  const bar = $("cbar");
+  const set = () => document.documentElement.style.setProperty("--cbar-h", `${bar.offsetHeight}px`);
+  new ResizeObserver(set).observe(bar);
+  set();
+}
+
 async function start() {
   core = await loadCore();
   core.clock.init();
   sim = new Link(new SimTransport(core));
+  // what this copy of the clock's code takes: the tide mark and the current-now screen are firmware 1.7's
+  previewCaps.v17 = await sim.set({ mark: "off" }).then(() => true, () => false);
+  previewCaps.current = await sim.set({ screens: "graph,level,event,current,clock" }).then(() => true, () => false);
+  await sim.defaults();
+  defaults = await sim.get();
+  if (!previewCaps.v17) { extra.mark = "off"; defaults.mark = "off"; }
   buildForm();
   // the sample station on the preview: Roche Harbor with Spieden Channel's current
+  let sample = null;
   try {
-    const sample = new Uint8Array(await (await fetch(new URL("./sample.tpk", import.meta.url))).arrayBuffer());
+    sample = new Uint8Array(await (await fetch(new URL("./sample.tpk", import.meta.url))).arrayBuffer());
+    samplePack = packInfo(sample);
     await sim.push(sample, crc32(sample));
-    setPreviewName(packInfo(sample));
+    setPreviewName(samplePack);
   } catch {
     setPreviewName(null);
   }
   await sim.set({ lat: SITE.lat.toFixed(3), lon: SITE.lon.toFixed(3) });
-  fillForm(await sim.get());
+  fillForm(await previewSettings());
+  saved = { ...settingsNow };
   resetTime();
   fitCanvas(canvas);
   requestAnimationFrame(frame);
   $("pv-button").startTick();
+  measureBar();
 
   const verdict = showBrowserBanner($("browser-banner"));
   if (verdict || !SerialTransport.supported()) {
+    phone = true;
+    document.body.classList.add("no-usb");
     if (verdict) {
       $("usb-none-title").textContent = verdict.title + ".";
       $("usb-none-text").textContent = verdict.computer
         ? "Open this page in Google Chrome or Microsoft Edge (details at the top of the page)."
         : "Use Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer.";
     }
+    if (verdict && !verdict.computer) {
+      // a phone: say it in two lines, the reasons folded away
+      const why = el("details", {}, el("summary", {}, "Why"), el("p", {}, verdict.text));
+      $("browser-banner").replaceChildren(el("p", { class: "bb-title" }, "Phones can't connect to the clock."),
+        el("p", {}, "Choose here, then copy the link for your computer: it carries these display settings (never your location). Open it there in Chrome or Edge, connect the clock and save."), why);
+    }
     $("usb-none").hidden = false;
     $("usb-yes").hidden = true;
+    $("cfg-save").hidden = true;
+    $("cb-copy").hidden = false;
+    $("cb-copy").textContent = verdict?.computer ? "Copy link for Chrome or Edge" : "Copy link for my computer";
   } else {
     navigator.serial.addEventListener("disconnect", (e) => {
       if (transport && e.target === transport.port) disconnect("The clock was unplugged.");
@@ -1207,6 +1767,22 @@ async function start() {
     });
   }
   updateButtons();
+  await useLink();
+
+  // the cards: a second copy of the clock's code, with the preview's station and settings
+  try {
+    cards = await Cards.create();
+    if (sample) cards.station(sample, crc32(sample));
+    buildCards();
+    cardsSynced = "";
+    syncCards();
+    drawCardNotes();
+    // the cards follow the preview's time once a minute
+    setInterval(() => { if (!document.hidden && !cards.live) cards.drawAll(previewUtc()); }, 60000);
+  } catch (err) {
+    for (const p of picCards) p.mini.hidden = true;
+    console.warn(`The cards' panels couldn't start: ${err.message}`);
+  }
 }
 
 start().catch((err) => {

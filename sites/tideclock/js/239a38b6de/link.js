@@ -171,6 +171,8 @@ export class Link {
   }
 
   save() { return this.cmd("SAVE"); }
+  /** Firmware 1.7 and later: back to the saved settings; answers with all of them, as GET does. */
+  async revert() { return parseSettings(await this.cmd("REVERT")); }
   defaults() { return this.cmd("DEFAULTS"); }
   clear() { return this.cmd("CLEAR", 10000); }
 

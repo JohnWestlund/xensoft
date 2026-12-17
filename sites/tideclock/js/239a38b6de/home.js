@@ -30,13 +30,14 @@ async function start() {
   fitCanvas(canvas);
   // only the screens the default settings show (every one, since firmware 1.4)
   const on = new Set(((await sim.get()).screens || "").split(","));
-  const names = ["graph", "level", "event", "clock"];
+  const names = ["graph", "level", "event", "clock", "current"];      // the clock's mode numbers (current: 1.7)
   for (const b of $("dev-screens").querySelectorAll("button")) b.hidden = !on.has(names[+b.dataset.mode]);
   $("dev-controls").hidden = false;
 
-  let lastSec = 0, mode = -1;
+  let lastSec = 0, mode = -1, lastNow = 0;
   const t0 = performance.now(), utc0 = Date.now() / 1000;
   function frame(now) {
+    lastNow = now;
     if (!document.hidden) {
       const ms = 1000 + (now - t0);
       const utc = Math.floor(utc0 + (now - t0) / 1000);
@@ -55,7 +56,8 @@ async function start() {
 
   $("dev-screens").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) core.clock.show(+b.dataset.mode, performance.now());
+    // at the last frame's time: one after the next frame's would read as a screen up for weeks, and rotate on
+    if (b) core.clock.show(+b.dataset.mode, lastNow || performance.now());
   });
 
   // the clock's one button: a press for the next screen, a hold for the menu

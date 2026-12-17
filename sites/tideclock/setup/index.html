@@ -7,7 +7,7 @@
   <meta name="description" content="Choose NOAA tide and current stations for a GPS tide clock, preview its LED panel with your settings, and send both to the clock over USB from Chrome or Edge.">
   <link rel="canonical" href="https://tideclock.xensoft.com/setup/">
   <meta name="theme-color" content="#3a2213">
-  <meta name="tide-firmware" content="1.6" data-file="/firmware/tide-clock-1.6-2fc66e4.uf2">
+  <meta name="tide-firmware" content="1.7" data-file="/firmware/tide-clock-1.7-d3f072a.uf2">
   <meta property="og:title" content="Tide Clock setup">
   <meta property="og:description" content="Choose tide and current stations, preview the LED panel and change the clock's settings over USB.">
   <meta property="og:image" content="https://tideclock.xensoft.com/img/og.jpg">
@@ -16,7 +16,7 @@
   <link rel="icon" type="image/png" href="/img/favicon.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="stylesheet" href="/shared/site.css">
-  <link rel="modulepreload" href="/js/58b90d5f6b/app.js">
+  <link rel="modulepreload" href="/js/239a38b6de/app.js">
   <style>
     .intro { padding-top: clamp(28px, 5vw, 56px); padding-bottom: 8px; }
     .intro h1 { color: var(--accent); text-shadow: 4px 4px 0 var(--black), 0 0 30px var(--glow); margin-bottom: 0.25em; font-size: clamp(2rem, 5.4vw, 3.4rem); }
@@ -26,12 +26,26 @@
 
     /* Two columns: the steps, and the preview beside them (on top on narrow screens). */
     .app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 28px; align-items: start; padding-top: 24px; padding-bottom: 72px; }
-    .app > .preview { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 72px; }
+    .app > .preview { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: calc(var(--cbar-top) + var(--cbar-h) + 14px); }
     .app > .card { grid-column: 1; }
     @media (max-width: 960px) {
       .app { grid-template-columns: minmax(0, 1fr); }
-      .app > .preview { grid-column: 1; grid-row: auto; position: static; }
+      .app > .preview { grid-column: 1; grid-row: auto; position: static; display: contents; }
       .app > .card { grid-column: 1; }
+      /* on a narrow screen the panel stays in view while the settings below it scroll */
+      .app > .preview > .dev { position: sticky; top: calc(var(--cbar-top) + var(--cbar-h) + 4px); z-index: 2; padding: 8px 0 6px; background: var(--bg); }
+      body.no-usb .app > .preview > .dev { top: 57px; }
+      .app > .preview > .dev figcaption { margin-top: 8px; }
+      /* kept short while it stays in view: the station on one line */
+      .app > .preview > .dev figcaption .readout { display: block; font-size: 0.8rem; }
+      .app > .preview > .dev #pv-station { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .app > .preview > .dev .readout span { display: block; min-width: 0; }
+    }
+    @media (max-width: 600px) {
+      #pv-power { display: none; }
+      .app > .preview > .dev .plate.has-button { margin-bottom: 38px; }
+      .cbar .btn { font-size: 0.84rem; padding: 6px 10px; }
+      .cb-changes { font-size: 0.8rem; }
     }
     .card h2 { font-size: 1.3rem; margin-bottom: 0.4em; }
     .card h2::before { content: "$ "; content: "$ " / ""; color: var(--accent); }
@@ -189,6 +203,8 @@
     .browser-banner { margin-top: 16px; max-width: 52em; border: 2px solid var(--orange); border-radius: 8px; padding: 14px 18px; background: color-mix(in srgb, var(--orange) 10%, var(--bg)); }
     .browser-banner p { margin: 0 0 8px; color: var(--fg-soft); }
     .browser-banner .bb-title { color: var(--orange); font-weight: 800; font-size: 1.1rem; }
+    .browser-banner summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--fg); font-weight: 700; }
+    .browser-banner details p { margin-top: 4px; }
     .browser-banner .bb-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
     .legacy { margin-top: 14px; border-left: 3px solid var(--orange); padding: 4px 14px 10px; background: var(--term-hi); border-radius: 0 6px 6px 0; }
     .legacy h3 { margin-top: 0.6em; }
@@ -205,6 +221,127 @@
     .ack input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--orange); flex: none; }
     .nousb { border-left: 3px solid var(--orange); padding: 6px 12px; background: var(--term-hi); border-radius: 0 6px 6px 0; }
     .unsaved { color: var(--orange); font-weight: 700; }
+
+    /* The clock bar: the clock, the changes not saved, Undo and Save, on top of the page (at the bottom on phones). */
+    :root { --cbar-top: 57px; --cbar-h: 62px; }
+    .cbar { position: sticky; top: var(--cbar-top); z-index: 4; background: color-mix(in srgb, var(--term) 95%, transparent);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3); }
+    .cbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 60px; padding-top: 6px; padding-bottom: 6px; }
+    .cb-state { margin: 0 auto 0 0; display: flex; align-items: center; gap: 9px; font: 700 0.86rem/1.35 var(--mono); color: var(--fg); min-width: 0; flex: 1 1 260px; }
+    .cb-state span:last-child { overflow-wrap: anywhere; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+    .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.amber { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+    .cb-changes { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--orange); font: 700 0.86rem/1.2 var(--mono); }
+    .cb-changes[hidden] { display: none; }
+    .cb-changes.none { color: var(--muted); }
+    .cb-changes.none .dot { display: none; }
+    .cbar .btn { min-height: 44px; padding: 8px 14px; font-size: 0.9rem; }
+    .cbar .btn[hidden] { display: none; }
+    body.no-usb .cbar { position: fixed; top: auto; bottom: 0; left: 0; right: 0; border-top: 1px solid var(--line); border-bottom: 0; box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.35); }
+    body.no-usb { padding-bottom: 96px; }
+    body.no-usb .cb-state { display: none; }
+    body.no-usb .cbar .wrap { justify-content: space-between; flex-wrap: nowrap; }
+    @media (max-width: 760px) {
+      .cbar .wrap { gap: 6px 10px; }
+      .cb-state { flex-basis: 100%; font-size: 0.8rem; }
+    }
+    .copy-out { display: grid; gap: 6px; margin-top: 10px; }
+    .copy-out[hidden] { display: none; }
+
+    /* the preview's day */
+    .day { margin-top: 16px; }
+    .day-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+    .day-head label { color: var(--muted); font-size: 0.82rem; }
+    .day-head output { font: 800 0.98rem/1.2 var(--mono); color: var(--fg); }
+    .day input[type="range"] { min-height: 44px; margin: 2px 0 0; }
+    .ticks { display: flex; justify-content: space-between; color: var(--muted); font: 600 0.72rem/1 var(--mono); margin-top: -4px; }
+    .day-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+    .day-foot .hint { margin: 0; }
+    .day-foot .btn { min-height: 44px; padding: 6px 14px; font-size: 0.88rem; }
+    .pv-note { color: var(--orange); font-size: 0.8rem; margin: 6px 0 0; }
+    .pv-note[hidden] { display: none; }
+
+    /* Display settings: the everyday ones, each a block */
+    .set { padding: 16px 0 6px; border-top: 1px dashed var(--line-hi); }
+    .set:first-of-type { border-top: 0; }
+    .set-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+    .set-h h3, .set-h label.h3 { margin: 0; color: var(--accent); font: 800 1rem/1.3 var(--mono); }
+    .set-h .aside { color: var(--muted); font-size: 0.8rem; }
+    .grid2, .grid3 { display: grid; gap: 10px 14px; margin: 0 0 10px; }
+    .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+    .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 360px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+    .grid2 label.f, .grid3 label.f, .grid2 .f { min-width: 0; }
+    select, input[type="text"], input[type="number"], input[type="search"] { min-height: 44px; }
+    input[type="search"] { font: 600 0.92rem/1.2 var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line-hi); border-radius: 6px; padding: 6px 10px; width: 100%; }
+    input[type="search"]:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+    .check { min-height: 44px; }
+    .tool, .seg button { min-height: 44px; }
+
+    /* a switch: a checkbox that reads as on and off */
+    .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font: 700 0.86rem/1 var(--mono); color: var(--fg-soft); }
+    .switch input { appearance: none; -webkit-appearance: none; width: 50px; height: 28px; border-radius: 14px; background: var(--line-hi); position: relative; margin: 0; cursor: pointer; border: 2px solid var(--black); flex: none; }
+    .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--fg-soft); transition: left 0.12s; }
+    .switch input:checked { background: var(--accent); }
+    .switch input:checked::after { left: 24px; background: var(--black); }
+    .switch input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+    .switch .on-t, .switch .off-t { order: -1; }
+    .switch .on-t { color: var(--green); }
+    .switch .off-t { color: var(--muted); }
+    .switch input:checked ~ .off-t, .switch input:not(:checked) ~ .on-t { display: none; }
+    @media (prefers-reduced-motion: reduce) { .switch input::after { transition: none; } }
+
+    /* a choice of two or three, side by side */
+    .segr { display: flex; border: 1px solid var(--line-hi); border-radius: 7px; padding: 3px; gap: 3px; background: var(--bg); margin: 0; min-width: 0; }
+    .segr legend, fieldset.plain legend { padding: 0; margin-bottom: 4px; color: var(--muted); font: 400 0.82rem/1.3 var(--body); }
+    fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .segr label { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-height: 44px; padding: 4px 10px; border-radius: 5px;
+      cursor: pointer; font: 700 0.86rem/1.15 var(--mono); color: var(--fg-soft); text-align: center; }
+    .segr label:hover { color: var(--fg); }
+    .segr input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .segr label:has(input:checked) { background: var(--accent); color: var(--on-accent); }
+    .segr label:has(input:focus-visible) { outline: 2px solid var(--yellow); outline-offset: 1px; }
+    .segr label[hidden] { display: none; }
+
+    /* choose by picture: cards with the clock's own panel; the one pointed at or focused moves */
+    .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 4px 0 10px; }
+    @media (max-width: 400px) { .pics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+    .pic { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1.5px solid var(--line-hi); border-radius: 8px; background: var(--bg); cursor: pointer; min-width: 0; }
+    .pic:hover { border-color: color-mix(in srgb, var(--accent) 70%, var(--line-hi)); }
+    .pic:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--bg)); }
+    .pic:has(input:focus-visible) { outline: 2px solid var(--yellow); outline-offset: 2px; }
+    .pic-h { display: flex; gap: 8px; align-items: flex-start; color: var(--fg); font: 700 0.86rem/1.25 var(--mono); min-height: 22px; }
+    .pic-h input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
+    .pic-h small { display: block; color: var(--muted); font: 500 0.72rem/1.3 var(--body); margin-top: 2px; }
+    .pic .mini { margin-top: auto; position: relative; }
+    .pic .plate { border-radius: 7px; padding: 3% 3.4% 3.6%; box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.55), inset 0 -2px 3px rgba(40, 15, 0, 0.6), 3px 3px 0 var(--black); }
+    .pic .marks { font-size: clamp(4px, 0.45vw, 6px); margin-bottom: 1.6%; }
+    @media (max-width: 960px) { .pic .marks { font-size: clamp(4px, 1.1vw, 6px); } }
+    .pic .ph { position: absolute; inset: 22% 6% 10%; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--fg-soft);
+      font: 700 0.7rem/1.25 var(--mono); background: rgba(5, 5, 5, 0.6); border-radius: 4px; padding: 4px; }
+    .pic .ph[hidden] { display: none; }
+    .pic .badge { align-self: flex-start; font: 800 0.66rem/1 var(--mono); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--orange); color: var(--orange); }
+    .pic .badge[hidden] { display: none; }
+
+    /* Stations: by name */
+    .search { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .search label.f { flex: 1 1 220px; }
+    .search .btn { min-height: 44px; }
+    .slist { border: 1px solid var(--line-hi); border-radius: 8px; margin-top: 12px; overflow: hidden; }
+    .slist[hidden] { display: none; }
+    .slist-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; background: var(--term-hi); color: var(--muted); font-size: 0.8rem; margin: 0; }
+    .srow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 6px 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+    .srow:first-of-type { border-top: 0; }
+    .srow b { color: var(--fg); font-size: 0.9rem; overflow-wrap: anywhere; }
+    .srow small { display: block; color: var(--muted); font-size: 0.76rem; }
+    .srow .kind { color: var(--fg-soft); font: 700 0.8rem/1 var(--mono); }
+    .srow .tool { min-width: 64px; }
+    .srow.chosen { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+    .mk { width: 11px; height: 11px; border-radius: 50%; background: var(--link); display: inline-block; }
+    .mk.c { border-radius: 0; transform: rotate(45deg) scale(0.85); background: var(--accent); }
+    .mk.c.off { background: #8b949e; }
+    @media (max-width: 480px) { .srow { grid-template-columns: 14px minmax(0, 1fr) auto; } .srow .kind { display: none; } }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   </style>
 </head>
@@ -226,6 +363,17 @@
     </div>
   </header>
 
+  <div class="cbar" id="cbar" role="region" aria-label="The clock">
+    <div class="wrap">
+      <p class="cb-state"><span class="dot" id="cb-dot"></span><span id="cb-text">No clock connected</span></p>
+      <button type="button" class="btn quiet" id="cb-connect" hidden>Connect</button>
+      <p class="cb-changes none" id="cb-changes"><span class="dot amber"></span><span id="cb-count">No changes</span></p>
+      <p class="visually-hidden" role="status" id="cb-say"></p>
+      <button type="button" class="btn quiet" id="cb-undo" disabled>Undo</button>
+      <button type="button" class="btn" id="cfg-save" disabled>Save on the clock</button>
+      <button type="button" class="btn" id="cb-copy" hidden>Copy link for my computer</button>
+    </div>
+  </div>
   <main id="main">
     <div class="wrap intro">
       <p class="cmd" aria-hidden="true"><span class="ps1">you@clock</span>:<span class="cwd">~/tides</span>$ <span class="run">setup --stations --display</span></p>
@@ -244,7 +392,8 @@
           <button type="button" class="hang" id="pv-button" hidden title="Press for the next screen; hold 1 second for the menu" aria-label="Clock button: press for the next screen, hold 1 second for the menu"><span class="slot"><span class="tab"></span></span><span class="tag"><span>Clock button</span><i> · </i><span>tap / hold 1 s</span></span></button>
           <figcaption>
             <p class="readout"><span><b id="pv-station">Loading the clock's code…</b></span></p>
-            <p class="readout"><span id="pv-time"></span><span id="pv-power"></span></p>
+            <p class="pv-note" id="pv-note" hidden></p>
+            <p class="readout"><span id="pv-power"></span></p>
           </figcaption>
         </figure>
         <div class="controls" role="group" aria-label="Screen">
@@ -253,19 +402,20 @@
             <button type="button" data-mode="0" aria-pressed="true">Graph</button>
             <button type="button" data-mode="1" aria-pressed="false">Level</button>
             <button type="button" data-mode="2" aria-pressed="false">Next tide</button>
+            <button type="button" data-mode="4" aria-pressed="false">Current</button>
             <button type="button" data-mode="3" aria-pressed="false">Clock</button>
           </span>
         </div>
-        <div class="controls" role="group" aria-label="Time">
-          <span class="label">Time</span>
-          <span class="seg" id="pv-speed">
-            <button type="button" data-speed="1" aria-pressed="true">Now</button>
-            <button type="button" data-speed="60" aria-pressed="false">1 min/s</button>
-            <button type="button" data-speed="600" aria-pressed="false">10 min/s</button>
-            <button type="button" data-speed="3600" aria-pressed="false">1 h/s</button>
-          </span>
+        <div class="day">
+          <div class="day-head"><label for="pv-day">Time of day</label><output id="pv-time" for="pv-day"></output></div>
+          <input type="range" id="pv-day" min="0" max="1435" step="5" value="720">
+          <div class="ticks" aria-hidden="true"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+          <div class="day-foot">
+            <p class="hint" id="pv-day-hint">Drag to see the day.</p>
+            <button type="button" class="btn quiet" id="pv-now" aria-pressed="true">Now</button>
+          </div>
         </div>
-        <p class="hint" style="margin-top:10px">This is the clock's own code running in your browser, with your settings. The screen and time buttons are only for this preview. The power figure is the firmware's own estimate from the LED colours, not a measurement.</p>
+        <p class="hint" style="margin-top:10px">This is the clock's own code running in your browser, with your settings. The screen buttons and the time of day are only for this preview. The power figure is the firmware's own estimate from the LED colours, not a measurement.</p>
       </section>
 
       <section class="card step" id="connect" data-title="~/clock/usb" aria-labelledby="connect-h">
@@ -332,14 +482,28 @@
       <section class="card step" id="station" data-title="~/clock/station.tpk" aria-labelledby="station-h">
         <h2 id="station-h">Choose the stations</h2>
         <p>The clock predicts from one NOAA tide station and, if you choose one, one current station. Pick the ones nearest where you'll look at the water.</p>
+        <form class="search" id="st-search-form" role="search" aria-label="NOAA stations by name">
+          <label class="f">NOAA station name<input type="search" id="st-q" autocomplete="off" spellcheck="false" placeholder="Anacortes, Boston, Point Roberts…"></label>
+          <button type="submit" class="btn" id="st-search">Search</button>
+        </form>
+        <p class="hint" style="margin-top:6px">NOAA names its stations after harbours, points and channels, not towns, so a town may not be found: try the harbour, or a bigger place nearby. Current stations carry no state. The first search downloads NOAA's station lists (about 6 MB, once).</p>
         <div class="row">
-          <label class="f">Latitude<input type="number" id="st-lat" step="0.001" min="-90" max="90" value="48.649"></label>
-          <label class="f">Longitude<input type="number" id="st-lon" step="0.001" min="-180" max="180" value="-123.130"></label>
-          <button type="button" class="tool" id="st-here">Use my location</button>
-          <button type="button" class="btn" id="st-find">Find stations</button>
+          <button type="button" class="btn quiet" id="st-here">Use my location</button>
         </div>
+        <details class="more" id="st-pos">
+          <summary>By latitude and longitude</summary>
+          <div class="row">
+            <label class="f">Latitude<input type="number" id="st-lat" step="0.001" min="-90" max="90" value="48.649"></label>
+            <label class="f">Longitude<input type="number" id="st-lon" step="0.001" min="-180" max="180" value="-123.130"></label>
+            <button type="button" class="tool" id="st-find">Find stations</button>
+          </div>
+        </details>
         <p class="hint">Your location stays in this browser: the page downloads NOAA's whole station list and sorts it here.</p>
         <p class="msg" id="st-status" role="status"></p>
+        <div class="slist" id="st-list" hidden>
+          <p class="slist-h"><span id="st-list-h"></span><span id="st-list-from"></span></p>
+          <div id="st-rows"></div>
+        </div>
         <div class="finder" id="st-finder" hidden>
           <div>
             <p class="key"><span><i style="background:var(--link)"></i>Tide station</span><span><i class="dia" style="background:var(--accent)"></i>Current station</span><span><i class="dia" style="background:#8b949e"></i>Current the clock can't use</span><span>+ the place</span><span>Drag to move, scroll to zoom</span></p>
@@ -411,17 +575,20 @@
         </details>
       </section>
 
-      <section class="card step" id="settings" data-title="~/clock/settings" aria-labelledby="settings-h">
-        <h2 id="settings-h">Display settings</h2>
+      <section class="card step" id="settings" data-title="~/clock/display" aria-labelledby="settings-h">
+        <h2 id="settings-h">Display</h2>
         <p>Changes show on the preview at once, and on the clock too when it's connected. The clock keeps them after you save.</p>
         <p class="msg bad stale-note">Update the clock's firmware first (under Connect the clock, above). Its settings may not match this page's until then, so they're greyed out.</p>
         <form id="cfg" novalidate></form>
         <div class="actions">
-          <button type="button" class="btn" id="cfg-save" disabled>Save on the clock</button>
           <button type="button" class="btn quiet" id="cfg-read" disabled>Read from the clock</button>
           <button type="button" class="btn quiet" id="cfg-defaults">Defaults</button>
         </div>
         <p class="msg" id="cfg-status" role="status"></p>
+        <div class="copy-out" id="cb-copy-out" hidden>
+          <label class="f" for="cb-link">The link, to open on a computer with Chrome or Edge</label>
+          <input type="text" id="cb-link" readonly>
+        </div>
       </section>
     </div>
   </main>
@@ -457,6 +624,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/58b90d5f6b/app.js"></script>
+  <script type="module" src="/js/239a38b6de/app.js"></script>
 </body>
 </html>

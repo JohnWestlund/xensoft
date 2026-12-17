@@ -21,6 +21,8 @@
 // (deploy.sh) is a separate list: a site leaves it before App Review, while the app stays "released": false
 // until it should show on the main page. "unlisted": true is for a site that is live but shown nowhere else (a
 // tool for a few people, such as tideclock): no main-page card, and no line in any footer's app list.
+// "footerLinks": [{ "href": "/about/", "label": "About and credits" }] (optional) adds links to that app's own footer
+// column, after Home, Support and Privacy policy, on its pages only.
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +50,10 @@ for (const app of apps) {
   if (typeof app.name !== "string" || typeof app.released !== "boolean") problems.push(`apps.json: "${app.site}" needs a name and released (true/false)`);
   if ("soon" in app && typeof app.soon !== "boolean") problems.push(`apps.json: "${app.site}" soon must be true or false`);
   if ("unlisted" in app && typeof app.unlisted !== "boolean") problems.push(`apps.json: "${app.site}" unlisted must be true or false`);
+  if ("footerLinks" in app && !(Array.isArray(app.footerLinks) && app.footerLinks.every((l) =>
+    l && typeof l.href === "string" && l.href.startsWith("/") && typeof l.label === "string" && l.label))) {
+    problems.push(`apps.json: "${app.site}" footerLinks must be a list of { "href": "/path/", "label": "text" }`);
+  }
   if ("collectsNoData" in app && typeof app.collectsNoData !== "boolean") problems.push(`apps.json: "${app.site}" collectsNoData must be true or false`);
   if (app.released && unreleased.includes(app.site)) problems.push(`apps.json: "${app.site}" is released but still in unreleased, so deploy.sh won't upload it`);
 }
@@ -73,7 +79,8 @@ function footer(page) {
   if (page.kind === "app" || page.kind === "www") {
     const app = apps.find((a) => a.site === page.site);
     const links = page.kind === "app"
-      ? [["/", "Home"], ["/support/", "Support"], ["/privacy/", "Privacy policy"]]
+      ? [["/", "Home"], ["/support/", "Support"], ["/privacy/", "Privacy policy"],
+        ...(app.footerLinks ?? []).map((l) => [l.href, l.label])]
       : [["/#apps", "Apps"], ["/#contact", "Contact"], ["/privacy/", "Privacy"]];
     local = fill(template("footer-local.html"), {
       LABEL: page.kind === "app" ? esc(`${app.name} site`) : "xensoft.com",

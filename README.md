@@ -40,8 +40,8 @@ can't drift apart:
   the app's icon and name go to the app's own home. On xensoft.com and the 404 page, the bar starts with the
   Xensoft brand. On phones (≤480px) an app's name leaves the bar; the icon stays.
 - **Footer.** A vim-style status line, then three columns: Xensoft (mark, one line, the support address); Apps (every app in
-  `apps.json`, unreleased ones `hidden`); and this site's own links (an app's Home, Support and Privacy policy, or
-  xensoft.com's Apps, Contact and Privacy). The © line runs underneath.
+  `apps.json`, unreleased ones `hidden`); and this site's own links (an app's Home, Support and Privacy policy, plus
+  any in its `"footerLinks"`, or xensoft.com's Apps, Contact and Privacy). The © line runs underneath.
 
 The pages stay plain HTML. `node stamp.mjs` rewrites what sits between `<!-- BEGIN site-mark -->` /
 `<!-- END site-mark -->` and `<!-- BEGIN site-footer -->` / `<!-- END site-footer -->` in every page, from
@@ -58,6 +58,8 @@ uploads. They differ while an app is in App Review: live pages, hidden card. An 
 released app adds a "Coming soon" chip to its main-page card (stamped, like `hidden`) for an app that is listed
 on the site before its App Store listing exists. `"unlisted": true` is for a site that's live but shown nowhere else
 (Tide Clock): no main-page card is needed or allowed, and the footers' app lists leave it out.
+`"footerLinks": [{ "href": "/about/", "label": "About and credits" }]` adds links to that app's own footer column,
+after Home, Support and Privacy policy, on its own pages only (Tide Clock's About and credits page).
 
 The design rules every page follows (tokens, type, components, voice) are in `DESIGN.md`.
 

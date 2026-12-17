@@ -12,6 +12,7 @@ import { build, crc32, info as packInfo, search, SITE } from "./pack.js";
 import { validate } from "./validate.js";
 import { buildPlate, drawPanel, fitCanvas } from "./panel.js";
 import { landPath } from "./land.js";
+import { offerZone } from "./zone.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -124,6 +125,7 @@ const AFFECTS = {
   graph: ["graph"], past: ["graph"], flow: ["graph"], partial: ["graph"], slack: ["graph", "event"],
   sun: ["graph"], moon: ["graph"], lat: ["graph"], lon: ["graph"], min_ft: ["graph", "level"], max_ft: ["graph", "level"],
   text: ["event"], time: ["clock"], phase: ["clock"], clock: ["clock"], zone: ["clock", "graph"],
+  night: ["graph"], night_pct: ["graph"],
 };
 function showChange(change, before) {
   const on = new Set((settingsNow.screens || "").split(","));
@@ -161,7 +163,17 @@ let unsaved = false;
 
 const ZONES = [["PT", "Pacific"], ["MT", "Mountain"], ["AZ", "Arizona"], ["CT", "Central"], ["ET", "Eastern"],
   ["AKT", "Alaska"], ["HT", "Hawaii"], ["UTC", "UTC"]];
-const FLOWS = [["off", "Off"], ["subtle", "Subtle pulses"], ["full", "Bright pulses"], ["top", "Top LEDs grow and dim"], ["topslow", "Top LEDs, slowly"]];
+// the same names as the clock's FLOW STYLE menu (core/menu.c)
+const FLOWS = [["full", "Full: bright pulses up and down the bars"], ["subtle", "Subtle: one faint pulse"],
+  ["shade", "Shade: bars brighter as the current strengthens"], ["hues", "Hues: cyan bars on the flood, rose on the ebb"],
+  ["bottom", "Bottom: the bottom LEDs brighten on the flood, fade on the ebb"], ["slowbottom", "Slow bottom: the same, slower"],
+  ["off", "Off"]];
+const GRAPHS = [["day", "Day: midnight to midnight"], ["ahead", "Ahead: the next time each hour comes round"], ["rolling", "Rolling: around now"]];
+// the same choices as the clock's NIGHT DIM menu
+const NIGHTS = [["off", "Off"], ["21-6", "9 PM to 6 AM"], ["22-6", "10 PM to 6 AM"], ["23-7", "11 PM to 7 AM"]];
+// settings and values firmware 1.5 and earlier refuse: sent only to 1.6 and later
+const NEW_IN_16 = { night: null, night_pct: null, graph: ["ahead"], flow: ["shade", "hues", "bottom", "slowbottom"] };
+const needs16 = (change) => Object.entries(change).some(([k, v]) => k in NEW_IN_16 && (!NEW_IN_16[k] || NEW_IN_16[k].includes(v)));
 const SCREENS = [["graph", "Tide graph"], ["level", "Water level"], ["event", "Next tide"], ["clock", "Clock and moon"]];
 // the same choices as the clock's own ROTATE SCREENS menu (core/menu.c)
 const ROTATES = [["press", "Only on a button press"], ["10", "10 s"], ["15", "15 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"], ["600", "10 min"], ["900", "15 min"]];
@@ -183,9 +195,9 @@ function buildForm() {
         el("input", { type: "checkbox", name: "screens", value: v, id: `cfg-screens-${v}` }), t))),
       row(field("At power on", select("screen", SCREENS)), field("Next screen", select("rotate", ROTATES)))),
     fieldset("Tide graph",
-      row(field("Hours across", select("graph", [["day", "Midnight to midnight"], ["rolling", "Around now"]])),
+      row(field("Hours across", select("graph", GRAPHS)),
         field("Hours before now", num("past", 0, 23))),
-      hint("Midnight to midnight lines the columns up with the hour marks on the case."),
+      hint("Day and Ahead line the columns up with the hour marks on the case. Ahead keeps the last 3 hours and shows tomorrow's hours dimmed."),
       row(field("Current", select("flow", FLOWS), "f grow")),
       row(check("partial", "Part-lit bar tops"), check("slack", "Slack water marks")),
       row(check("sun", "Sun on the top row"), check("moon", "Moon on the top row")),
@@ -199,7 +211,9 @@ function buildForm() {
     fieldset("Brightness",
       row(el("label", { class: "f grow" }, el("span", {}, "Brightness ", el("output", { id: "cfg-brightness-out" })),
         el("input", { type: "range", name: "brightness", id: "cfg-brightness", min: 1, max: 100, step: 1 }))),
-      hint("At any brightness the firmware keeps the LEDs under its fixed limit of about 1 A.")),
+      hint("At any brightness the firmware keeps the LEDs under its fixed limit of about 1 A."),
+      row(field("Night dimming", select("night", NIGHTS)), field("Night brightness (%)", num("night_pct", 8, 100))),
+      hint("By the clock's time. At night the clock is never brighter than the night brightness, a button press included.")),
     fieldset("Place and GPS",
       row(field("Latitude", num("lat", -90, 90, 0.001)), field("Longitude", num("lon", -180, 180, 0.001)),
         el("button", { type: "button", class: "tool", id: "cfg-from-station" }, "Use the tide station's")),
@@ -225,13 +239,16 @@ function fillForm(s) {
   const on = new Set((s.screens || "").split(","));
   for (const [v] of SCREENS) $(`cfg-screens-${v}`).checked = on.has(v);
   for (const k of ONOFF) if ($(`cfg-${k}`)) $(`cfg-${k}`).checked = s[k] === "on";
-  for (const k of ["screen", "graph", "flow", "zone", "clock", "text", "past", "min_ft", "max_ft", "lat", "lon", "stale", "brightness"]) {
+  for (const k of ["screen", "graph", "flow", "zone", "clock", "text", "past", "min_ft", "max_ft", "lat", "lon", "stale", "brightness", "night_pct"]) {
     const input = f.elements[k];
     if (input && s[k] !== undefined) input.value = s[k];
   }
   const rot = $("cfg-rotate");
   if (![...rot.options].some((o) => o.value === s.rotate)) rot.append(el("option", { value: s.rotate }, `${s.rotate} s`));
   rot.value = s.rotate;
+  const night = $("cfg-night");
+  if (s.night && ![...night.options].some((o) => o.value === s.night)) night.append(el("option", { value: s.night }, s.night.replace("-", ":00 to ") + ":00"));
+  if (s.night) night.value = s.night;
   // only a rolling graph has hours before now; midnight to midnight is fixed
   $("cfg-past").closest("label").hidden = s.graph !== "rolling";
   showScreenButtons(on);
@@ -276,6 +293,10 @@ async function applyChange(change) {
   if (change.screen !== undefined) core.clock.show(SCREEN_MODES.indexOf(change.screen), performance.now());
   else showChange(change, before);
   if (!clock) { say("cfg-status", "Shown on the preview. Connect the clock to send it there."); return; }
+  if (needs16(change) && olderVersion(clock.fwVersion, "1.6")) {
+    say("cfg-status", `Shown on the preview. This clock runs firmware ${clock.fwVersion ?? "1.1 or earlier"}: update it to 1.6 or later for this setting.`, "bad");
+    return;
+  }
   try {
     await clock.set(change);
     unsaved = true;
@@ -933,17 +954,100 @@ function predictedRange(blob, inf) {
   return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
 }
 
-/** Sets Lowest and Highest from the station's predicted range, rounded out to whole feet. */
-async function fitRange(blob, inf) {
-  const r = predictedRange(blob, inf);
-  const note = $("cfg-range-note");
-  if (!r) return;
-  let min = Math.floor(r.lo), max = Math.ceil(r.hi);
-  if (max - min < 2) max = min + 2;                    // the clock's own minimum spread
-  min = Math.max(-20, min); max = Math.min(40, max);
-  await applyChange({ min_ft: String(min), max_ft: String(max) });
-  note.textContent = `Set for ${inf.tide.name}: its predicted tides over the next 19 years run from ${r.lo.toFixed(1)} ft to ${r.hi.toFixed(1)} ft (MLLW), rounded out to ${min} and ${max} ft. You can change them.`;
+// ---- what a station brings with it: height range, location, time zone ----------------
+
+// Each row: the settings it sets, the preview's values it replaced, and whether it's ticked.
+// Ticked rows show on the preview at once and go to the clock with the station file.
+let withRows = {};
+const WITH = ["range", "place", "zone"];
+const RANGE_NOTE = "The water level that fills the graph and the level screen. Choosing a station sets these from its predicted tides.";
+
+/** The tide station's place and standard time from NOAA's list, or null if NOAA can't be reached. */
+async function stationMeta(id) {
+  try {
+    const s = (await noaa.tideListing()).find((x) => x.id === id);
+    return s ? { lat: +s.lat, lon: +s.lng, std: s.timezonecorr == null ? null : +s.timezonecorr } : null;
+  } catch {
+    return null;
+  }
 }
+
+/** Only the settings the preview changes on screen, as a change to put back. */
+const pick = (keys) => Object.fromEntries(keys.map((k) => [k, settingsNow[k]]));
+
+async function previewSet(change) {
+  try {
+    await sim.set(change);
+  } catch (err) {
+    say("cfg-status", `${Object.keys(change).join(" and ")}: ${err.message}`, "bad");
+  }
+  const before = settingsNow;
+  fillForm(await sim.get());
+  showChange(change, before);
+}
+
+/** Ticks or unticks one row: the preview takes its settings, or gets back what it had. */
+async function setWith(key, on) {
+  const row = withRows[key];
+  if (!row?.change || row.on === on) return;
+  row.on = on;
+  if (on) {
+    row.before = pick(Object.keys(row.change));
+    await previewSet(row.change);
+  } else if (row.before) {
+    await previewSet(row.before);
+  }
+  if (key === "range") $("cfg-range-note").textContent = on ? row.note : RANGE_NOTE;
+  $(`st-with-${key}`).checked = on;
+}
+
+/** The ticked rows' settings, in one change. */
+function withChange() {
+  return Object.assign({}, ...WITH.map((k) => withRows[k]).filter((r) => r?.on && r.change).map((r) => r.change));
+}
+
+/**
+ * Offers what goes with a station file: the graph's height range from its predicted tides, the
+ * tide station's position (for the sun and moon), and this computer's time zone.
+ */
+async function offerWith(blob, inf) {
+  for (const k of WITH) if (withRows[k]?.on) await setWith(k, false);
+  withRows = {};
+  const r = predictedRange(blob, inf);
+  if (r) {
+    let min = Math.floor(r.lo), max = Math.ceil(r.hi);
+    if (max - min < 2) max = min + 2;                  // the clock's own minimum spread
+    min = Math.max(-20, min); max = Math.min(40, max);
+    withRows.range = { change: { min_ft: String(min), max_ft: String(max) },
+      text: `Graph height range: ${min} to ${max} ft, from its predicted tides (${r.lo.toFixed(1)} to ${r.hi.toFixed(1)} ft over the next 19 years)`,
+      note: `Set for ${inf.tide.name}: its predicted tides over the next 19 years run from ${r.lo.toFixed(1)} ft to ${r.hi.toFixed(1)} ft (MLLW), rounded out to ${min} and ${max} ft. You can change them.` };
+  } else {
+    withRows.range = { change: null, text: "Graph height range: couldn't be worked out from this file" };
+  }
+  const meta = await stationMeta(inf.tide.id);
+  if (meta) {
+    const lat = meta.lat.toFixed(3), lon = meta.lon.toFixed(3);
+    withRows.place = { change: { lat, lon }, text: `Location: ${lat}, ${lon}, the tide station's, for sunrise, sunset and the moon` };
+  } else {
+    withRows.place = { change: null, text: "Location: NOAA's station list couldn't be reached, so the tide station's position isn't known. Set it under Display settings → Place and GPS." };
+  }
+  const offer = offerZone(Intl.DateTimeFormat().resolvedOptions().timeZone, meta ? { name: inf.tide.name, std: meta.std } : null);
+  withRows.zone = offer.zone
+    ? { change: { zone: offer.zone.id }, text: `Time zone: ${offer.zone.name} (${offer.zone.id}), this computer's`, tick: offer.tick }
+    : { change: null, text: "Time zone: none to offer" };
+  for (const k of WITH) {
+    const row = withRows[k];
+    $(`st-with-${k}`).disabled = !row.change;
+    $(`st-with-${k}`).checked = false;
+    row.on = false;
+    $(`st-with-${k}-t`).textContent = row.text;
+  }
+  $("st-with-note").textContent = offer.note;
+  $("st-with-note").hidden = !offer.note;
+  for (const k of WITH) if (withRows[k].change && withRows[k].tick !== false) await setWith(k, true);
+}
+
+for (const k of WITH) $(`st-with-${k}`).addEventListener("change", (e) => setWith(k, e.target.checked));
 
 /** Shows a station file, puts it on the preview, and checks it against NOAA. */
 async function useFile(blob) {
@@ -951,7 +1055,7 @@ async function useFile(blob) {
   if (!inf.crc_ok) throw new Error("This station file is damaged (its checksum doesn't match).");
   built = { blob, info: inf, check: null };
   await sim.push(blob, crc32(blob));
-  await fitRange(blob, inf);
+  await offerWith(blob, inf);
   setPreviewName(inf);
   showSummary();
   $("st-result").hidden = false;
@@ -1027,9 +1131,28 @@ $("st-push").addEventListener("click", async () => {
       throw new Error("this current station needs the clock's firmware 1.2 or later. Update the clock's firmware (below), then send it again");
     }
     await clock.push(built.blob, crc32(built.blob), (p) => { bar.value = p; });
-    say("st-push-status", "The clock has the new station and is using it now.", "good");
   } catch (err) {
     say("st-push-status", `Not sent: ${err.message}. The clock kept its old station.`, "bad");
+    bar.hidden = true;
+    await refreshUsb();
+    return;
+  }
+  // then the ticked rows that go with it, in one step (after connecting, the preview took the clock's settings)
+  const change = withChange();
+  try {
+    if (Object.keys(change).length) {
+      await sim.set(change).catch(() => {});
+      fillForm(await sim.get());
+      await clock.set(change);
+      const what = WITH.filter((k) => withRows[k]?.on).map((k) => ({ range: "height range", place: "location", zone: "time zone" }[k]));
+      say("st-push-status", `The clock has the new station and is using it now, with its ${what.join(", ").replace(/, ([^,]*)$/, " and $1")}. `
+        + "Save on the clock (under Display settings) to keep those settings after it restarts.", "good");
+      say("cfg-status", "Changed on the clock with the station. Save to keep it after the clock restarts.");
+    } else {
+      say("st-push-status", "The clock has the new station and is using it now.", "good");
+    }
+  } catch (err) {
+    say("st-push-status", `The clock has the new station, but refused the settings that go with it: ${err.message}.`, "bad");
   } finally {
     bar.hidden = true;
     await refreshUsb();

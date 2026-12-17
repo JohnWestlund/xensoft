@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>About and credits · Tide Clock</title>
+  <meta name="description" content="Who made the Tide Clock firmware for the NautiKron Tidal Clock, where its data comes from, the open-source libraries it links and their licences, and a bundle to relink it with changed libraries.">
+  <link rel="canonical" href="https://tideclock.xensoft.com/about/">
+  <meta name="theme-color" content="#3a2213">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/site.css">
+  <style>
+    .lib { margin: 0 0 1.4em; }
+    .lib dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0.4em 0 0; font-size: 0.92rem; }
+    .lib dt { color: var(--muted); font-weight: 700; }
+    .lib dd { margin: 0; color: var(--fg-soft); overflow-wrap: anywhere; }
+    @media (max-width: 480px) { .lib dl { grid-template-columns: minmax(0, 1fr); } .lib dd { margin-bottom: 6px; } }
+  </style>
+</head>
+<body data-app="tideclock">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <!-- BEGIN site-mark -->
+      <a class="home-mark" href="https://xensoft.com/" aria-label="Xensoft home"><img src="/shared/img/xensoft-mark-96.png" alt="" width="30" height="30"></a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <!-- END site-mark -->
+      <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="34" height="34">Tide Clock</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/guide/">Guide</a>
+        <a href="/setup/">Setup</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc">
+    <h1>About and credits</h1>
+    <p class="meta">Tide Clock firmware 1.6 · built from source 2fc66e4</p>
+
+    <div class="summary">
+      <p><strong>The short version</strong></p>
+      <ul>
+        <li>The Tide Clock firmware and this site are made by John Westlund.</li>
+        <li>The clock is the NautiKron Tidal Clock. NautiKron makes the hardware; it didn't make this firmware and isn't affiliated with it.</li>
+        <li>Tides and currents come from NOAA's stations and constants. The setup page's map is made from OpenStreetMap data.</li>
+        <li>The firmware links two open-source libraries under the GNU LGPL. Their licences, and a bundle to relink the firmware with changed versions of them, are below.</li>
+      </ul>
+    </div>
+
+    <h2 id="who">Who made what</h2>
+    <ul>
+      <li><strong>Firmware and website:</strong> John Westlund. The firmware predicts the tides and currents, draws the display, runs the menu and talks to the setup page over USB. Write to <a href="mailto:support@westlund.us">support@westlund.us</a>.</li>
+      <li><strong>Hardware:</strong> the NautiKron Tidal Clock, made by NautiKron. This firmware replaces the clock's original firmware. It isn't made by, endorsed by or affiliated with NautiKron, and NautiKron doesn't support it.</li>
+      <li><strong>Tide and current data:</strong> NOAA's Center for Operational Oceanographic Products and Services (<a href="https://tidesandcurrents.noaa.gov/">CO-OPS</a>). The setup page reads NOAA's station lists and harmonic constants to build a station file, and NOAA's own predictions to check it. NOAA doesn't endorse this firmware.</li>
+      <li><strong>Map data:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database License. The setup page's station map draws land from OpenStreetMap's land polygons.</li>
+    </ul>
+
+    <h2 id="libraries">Open-source libraries in the firmware</h2>
+    <p>The firmware file (<a href="/firmware/tide-clock-1.6-2fc66e4.uf2" download>tide-clock-1.6-2fc66e4.uf2</a>) links these libraries. Their licences let you change them and link your version into the firmware: the next section has what you need.</p>
+
+    <div class="lib">
+      <h3>Adafruit NeoPixel 1.16.0</h3>
+      <p>Drives the clock's LEDs.</p>
+      <dl>
+        <dt>Licence</dt><dd>GNU Lesser General Public License 3.0 (<a href="/licenses/LGPL-3.0.txt">LGPL-3.0.txt</a>), which builds on the GNU General Public License 3.0 (<a href="/licenses/GPL-3.0.txt">GPL-3.0.txt</a>)</dd>
+        <dt>Source</dt><dd><a href="https://github.com/adafruit/Adafruit_NeoPixel">github.com/adafruit/Adafruit_NeoPixel</a>, and in the relink bundle</dd>
+      </dl>
+    </div>
+
+    <div class="lib">
+      <h3>Seeed's Arduino core for SAMD boards 1.8.6</h3>
+      <p>Starts the XIAO board, and gives the firmware its USB serial port, timing and pins.</p>
+      <dl>
+        <dt>Licence</dt><dd>GNU Lesser General Public License 2.1 or later (<a href="/licenses/LGPL-2.1.txt">LGPL-2.1.txt</a>). One of its files, <span class="path">Retarget.cpp</span>, is under the MIT License, © Seeed Technology (<a href="/licenses/MIT-Seeed.txt">MIT-Seeed.txt</a>).</dd>
+        <dt>Source</dt><dd><a href="https://github.com/Seeed-Studio/ArduinoCore-samd">github.com/Seeed-Studio/ArduinoCore-samd</a> (the parts linked, <span class="path">cores/arduino</span> and <span class="path">variants/XIAO_m0</span>, are in the relink bundle)</dd>
+      </dl>
+    </div>
+
+    <p>The firmware is built with the Arm GNU Toolchain 16.2.Rel1, and also contains its newlib-nano C library and GCC's runtime libraries. GCC's runtime libraries are under the GPL (<a href="/licenses/GPL-3.0.txt">GPL-3.0</a>) with the <a href="/licenses/gcc-runtime-exception-3.1.txt">GCC Runtime Library Exception 3.1</a>. Newlib 4.6.0's notices are in <a href="/licenses/newlib-4.6.0.txt">COPYING.NEWLIB</a> and, for its libgloss system stubs, <a href="/licenses/libgloss-4.6.0.txt">COPYING.LIBGLOSS</a>.</p>
+
+    <h2 id="relink">Relink the firmware</h2>
+    <p>The LGPL lets you replace these libraries in the firmware with versions you've changed. The relink bundle has everything for that apart from the compiler:</p>
+    <p><a class="btn" href="/firmware/tide-clock-1.6-2fc66e4-relink.zip" download>Download the relink bundle</a></p>
+    <p class="meta">tide-clock-1.6-2fc66e4-relink.zip · 390 KB · for firmware 1.6</p>
+    <ul>
+      <li>The firmware's own object files, and the libraries' object archives as built for it.</li>
+      <li>The two LGPL libraries' sources, at the versions linked, and the commands that compiled them.</li>
+      <li>The linker script and the firmware's own link command, as a script (<span class="path">relink.sh</span>), with the step that turns the result into a <span class="path">.uf2</span> file.</li>
+      <li>The licence texts, and a README with the steps.</li>
+    </ul>
+    <p>With the Arm GNU Toolchain 16.2.Rel1 on your path, <span class="path">sh relink.sh</span> rebuilds the firmware byte for byte. To use a changed library, compile the files you changed with the same commands, put them in that library's archive, and run <span class="path">relink.sh</span> again. Install the result as any firmware file: on the <a href="/setup/">setup page</a>, connect, open <span class="path">Reinstall the firmware, or install it by hand</span>, press <strong>Restart into the bootloader</strong>, and copy the <span class="path">.uf2</span> onto the drive that appears. The clock keeps its settings and station file.</p>
+    <p>You may change the firmware for your own use, and reverse-engineer it to debug your changes.</p>
+  </main>
+
+  <!-- BEGIN site-footer -->
+  <footer class="foot">
+    <div class="status" aria-hidden="true"><span class="mode">NORMAL</span><span class="here"></span><span class="info">utf-8 · unix · 100%</span></div>
+    <div class="wrap">
+      <div class="foot-studio">
+        <a class="foot-brand" href="https://xensoft.com/"><img src="/shared/img/xensoft-mark-96.png" alt="" width="36" height="36">Xensoft</a>
+        <p>Apps, games and Mac software by John Westlund.</p>
+        <p><a href="mailto:support@westlund.us">support@westlund.us</a></p>
+      </div>
+      <nav class="foot-col" aria-label="Apps">
+        <h2>Apps</h2>
+        <ul>
+          <li><a href="https://deckhand.xensoft.com/">Deckhand</a></li>
+          <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
+          <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
+          <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Tide Clock site">
+        <h2>Tide Clock</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/privacy/">Privacy policy</a></li>
+          <li><a href="/about/" aria-current="page">About and credits</a></li>
+        </ul>
+      </nav>
+      <p class="fine">© 2026 John Westlund</p>
+    </div>
+  </footer>
+  <!-- END site-footer -->
+</body>
+</html>

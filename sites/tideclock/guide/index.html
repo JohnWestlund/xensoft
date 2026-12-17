@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tide Clock · User guide: reading the clock</title>
-  <meta name="description" content="How to read the Tide Clock firmware on the NautiKron Tidal Lock: what every colour on the tide graph means, the sun and moon along the top row, and the water level, next tide and clock screens at different points in the tide.">
+  <meta name="description" content="How to read the Tide Clock firmware on the NautiKron Tidal Clock: what every colour on the tide graph means, the sun and moon along the top row, and the water level, next tide and clock screens at different points in the tide.">
   <link rel="canonical" href="https://tideclock.xensoft.com/guide/">
   <meta name="theme-color" content="#3a2213">
   <link rel="icon" type="image/png" href="/img/favicon.png">
@@ -147,7 +147,7 @@
         <ul class="key" id="g-key" aria-label="Colour key"></ul>
         <h3 id="sky" style="margin-top:36px">The sky row</h3>
         <p>The top row shows the sky at the middle of each hour, and the brackets above the panel show the same for today: when the sun is up, when the moon is up, and when neither is. Sunrise and sunset come first, then moonrise and moonset, then the sun being up, then the moon. So while both are up the row shows the sun, and the moon shows only in the hour it rises or sets. The moon's glow follows its phase: about a fifth of its full brightness at new moon, and full at full moon, so near new moon its hours can look dark at low brightness.</p>
-        <p class="note">The menu's SKY ROW item can show the sun only, the moon only, or neither: the bars then get all eight rows. With no current station the slack marks and pulses are left out, whatever the menu says.</p>
+        <p class="note">The menu's SKY ROW item can show the sun only, the moon only, or neither: the bars then get all eight rows. With no current station the slack marks and pulses are left out, whatever the menu says. The key above is for the FULL flow style, the default; FLOW STYLE in the menu has others (see the table below). Slack marks, part-lit bar tops, the moon phase and a rolling graph are set on the <a href="/setup/">setup page</a>.</p>
       </div>
     </section>
 
@@ -182,20 +182,18 @@
             <thead><tr><th>Item</th><th>Values</th><th>What it does</th></tr></thead>
             <tbody>
               <tr><td>ZONE</td><td>PT, MT, AZ, CT, ET, AKT, HT, UTC</td><td>The time zone for every time shown, with daylight saving time (Arizona and Hawaii keep standard time).</td></tr>
-              <tr><td>BRIGHTNESS</td><td>5 to 100 %</td><td>How bright every LED is. Shows the tide graph while you choose.</td></tr>
+              <tr><td>BRIGHTNESS</td><td>5 to 100 %</td><td>How bright every LED is. Shows the tide graph while you choose, at this daytime level even at night.</td></tr>
+              <tr><td>NIGHT DIM</td><td>OFF, 9P-6A, 10P-6A, 11P-7A</td><td>Hours when the clock dims to its night brightness (10 % unless the setup page sets another), by the clock's time. A button press at night stays dim. Off on a new clock.</td></tr>
               <tr><td>SCREENS</td><td>GRAPH, LEVEL, NEXT, CLOCK, DONE</td><td>Each screen with a green check if it's in the rotation or a red cross if not. A long press switches it.</td></tr>
               <tr><td>ROTATE SCREENS</td><td>PRESS, 10 s to 15 min</td><td>How long each screen stays up before the next (30 s by default). PRESS: only the button changes screens.</td></tr>
-              <tr><td>GRAPH SPAN</td><td>DAY, ROLL</td><td>DAY: midnight to midnight, under the hour marks. ROLL: a moving 24 hours, with now always in the same column.</td></tr>
-              <tr><td>PAST HOURS</td><td>0 to 12 h</td><td>The rolling graph only: how many hours before now it shows.</td></tr>
+              <tr><td>GRAPH SPAN</td><td>DAY, AHEAD</td><td>DAY: today, midnight to midnight. AHEAD: each column still under its hour mark, showing the next time that hour comes round, so the evening shows tonight and tomorrow morning; the last 3 hours stay, and tomorrow's hours are dimmer and still. A rolling graph set on the setup page shows as OTHER.</td></tr>
               <tr><td>SKY ROW</td><td>ALL, SUN, MOON, OFF</td><td>What the graph's top row shows.</td></tr>
-              <tr><td>SLACK MARKS</td><td>ON, OFF</td><td>Violet slack marks on the graph and the next-tide screen.</td></tr>
-              <tr><td>FLOW STYLE</td><td>OFF, SUBTLE, FULL, TOP, TOP SLOW</td><td>How the graph shows the current: pulses up and down the bars (FULL, or one faint dot with SUBTLE), or the bars' top LEDs slowly brightening (TOP, TOP SLOW).</td></tr>
-              <tr><td>PARTIAL TOPS</td><td>ON, OFF</td><td>Part-lit bar tops; OFF rounds each bar to whole LEDs.</td></tr>
+              <tr><td>FLOW STYLE</td><td>OFF, SUBTLE, FULL, SHADE, HUES, BOTTOM, SLOW BOTTOM</td><td>How the graph shows the current. FULL: pulses up the bars on the flood and down on the ebb (SUBTLE: one faint dot). SHADE: each bar brighter as the current strengthens. HUES: the same in cyan on the flood and rose on the ebb. BOTTOM: the bars stand still and each hour's bottom LED brightens slowly on the flood and fades on the ebb, faster for a stronger current (SLOW BOTTOM: slower); a slack mark stays steady violet. Needs a current station.</td></tr>
               <tr><td>12/24 HOUR</td><td>12H, 24H</td><td>The clock and the tide times.</td></tr>
-              <tr><td>MOON PHASE</td><td>ON, OFF</td><td>The moon beside the clock.</td></tr>
               <tr><td>TEXT SPEED</td><td>SLOW, MEDIUM, FAST</td><td>How fast longer text scrolls.</td></tr>
               <tr><td>INFO</td><td></td><td>The station, the GPS fix, the LED current and the firmware version.</td></tr>
-              <tr><td>RESET ALL</td><td>NO, YES</td><td>Every setting back to its default.</td></tr>
+              <tr><td>CREDIT</td><td></td><td>Who wrote the firmware, and this site's address, in three pages: a short press for the next, a long press back.</td></tr>
+              <tr><td>RESET ALL</td><td>NO, YES</td><td>Every setting back to its default, the setup page's ones included.</td></tr>
             </tbody>
           </table>
         </div>
@@ -234,6 +232,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/08b50c544f/guide.js"></script>
+  <script type="module" src="/js/58b90d5f6b/guide.js"></script>
 </body>
 </html>

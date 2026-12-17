@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tide Clock · Replacement firmware for a GPS tide clock</title>
-  <meta name="description" content="Replacement firmware for the NautiKron Tidal Lock clock: it predicts tides and currents on the clock itself for any NOAA station, through 2099. Download it, and set the clock up over USB from Chrome or Edge.">
+  <meta name="description" content="Replacement firmware for the NautiKron Tidal Clock: it predicts tides and currents on the clock itself for any NOAA station, through 2099. Download it, and set the clock up over USB from Chrome or Edge.">
   <link rel="canonical" href="https://tideclock.xensoft.com/">
   <meta name="theme-color" content="#3a2213">
   <link rel="icon" type="image/png" href="/img/favicon.png">
@@ -138,9 +138,9 @@
         <div>
           <p class="cmd" aria-hidden="true"><span class="cwd">~/tides</span> $ <span class="run">cat README</span></p>
           <img class="icon" src="/img/icon-256.png" alt="Tide Clock icon" width="96" height="96">
-          <p class="eyebrow">Firmware for the NautiKron Tidal Lock</p>
+          <p class="eyebrow">Firmware for the NautiKron Tidal Clock</p>
           <h1>Tide Clock</h1>
-          <p class="lede">Replacement firmware that turns the Tidal Lock's 24 × 8 LED panel into a tide and current clock for any NOAA station. It predicts the water on the clock itself, every second, with the time from GPS and no internet, through 2099.</p>
+          <p class="lede">Replacement firmware that turns the Tidal Clock's 24 × 8 LED panel into a tide and current clock for any NOAA station. It predicts the water on the clock itself, every second, with the time from GPS and no internet, through 2099.</p>
           <!-- BEGIN no-data -->
           <!-- END no-data -->
           <div class="cta">
@@ -184,11 +184,11 @@
           </article>
           <article class="card">
             <h3>Currents, flowing</h3>
-            <p>Add a NOAA current station and the bars carry the flood and the ebb: pulses that run up or down at the current's speed, or one of three calmer styles. Violet marks slack water.</p>
+            <p>Add a NOAA current station and the bars carry the flood and the ebb: pulses that run up or down at the current's speed, or a calmer style: one faint pulse, bars shaded or coloured by the current, or a slow beat along the bottom row. Violet marks slack water.</p>
           </article>
           <article class="card">
             <h3>Sun and moon</h3>
-            <p>The top row is the sky: sunrise, sunset, moonrise and moonset, and when each is up, with the moon's glow following its phase. Worked out on the clock for its own position.</p>
+            <p>The top row is the sky: sunrise, sunset, moonrise and moonset, and when each is up, with the moon's glow following its phase. Worked out on the clock for the place it's set to: the tide station's, when you choose one on the setup page.</p>
           </article>
           <article class="card">
             <h3>Four screens, one button</h3>
@@ -196,11 +196,11 @@
           </article>
           <article class="card">
             <h3>Any station, any year to 2099</h3>
-            <p>Any NOAA tide station, reference or subordinate, and any harmonic current station. The setup page builds the station file in your browser and checks it against NOAA's own predictions before it goes on the clock.</p>
+            <p>Any NOAA tide station and any NOAA current station, each either harmonic (its own constants) or subordinate (predicted from a nearby station with NOAA's corrections). The setup page builds the station file in your browser and checks it against NOAA's own predictions before it goes on the clock.</p>
           </article>
           <article class="card">
             <h3>Time from the sky</h3>
-            <p>GPS sets the time and the position. Choose the time zone on the clock (Pacific to Hawaii, or UTC), with daylight saving time handled for you (Arizona and Hawaii keep standard time). Until it has a fix, the clock says it's waiting for GPS.</p>
+            <p>GPS sets the time. The position for the sun and moon comes from the station you choose; the clock doesn't read it from GPS. Choose the time zone on the clock or the setup page (Pacific to Hawaii, or UTC), with daylight saving time handled for you (Arizona and Hawaii keep standard time). Until it has a fix, the clock says it's waiting for GPS.</p>
           </article>
         </div>
       </div>
@@ -224,15 +224,16 @@
         <p class="lede">The clock runs a Seeed XIAO SAMD21 board, which installs firmware by copying a <span class="path">.uf2</span> file onto a drive it shows on your computer. Nothing to install on the computer.</p>
         <div class="fw">
           <div class="card">
-            <h3>Tide Clock firmware 1.5</h3>
+            <h3>Tide Clock firmware 1.6</h3>
             <dl>
-              <dt>File</dt><dd><a href="/firmware/tide-clock-1.5-948e866.uf2" download>tide-clock-1.5-948e866.uf2</a></dd>
-              <dt>Built</dt><dd>December 16, 2026, from source 948e866</dd>
-              <dt>Size</dt><dd>103.5 KB (105,984 bytes)</dd>
-              <dt>SHA-256</dt><dd class="sha">560e930c02e4a303d7e59427f68823f2e843b5063533a59efbbc7ba8c4d5b7f4</dd>
+              <dt>File</dt><dd><a href="/firmware/tide-clock-1.6-2fc66e4.uf2" download>tide-clock-1.6-2fc66e4.uf2</a></dd>
+              <dt>Built</dt><dd>December 17, 2026, from source 2fc66e4</dd>
+              <dt>Size</dt><dd>107.0 KB (109568 bytes)</dd>
+              <dt>SHA-256</dt><dd class="sha">2a858a8745b7a17d11aa77a90e048a38467d5aa5628378b9896dcde2fa0cedd2</dd>
             </dl>
-            <a class="btn" href="/firmware/tide-clock-1.5-948e866.uf2" download>Download the firmware</a>
+            <a class="btn" href="/firmware/tide-clock-1.6-2fc66e4.uf2" download>Download the firmware</a>
             <p class="notice" style="margin-top:14px">The clock shows its version in its menu, under <span class="path">INFO</span>. The firmware is made by John Westlund and isn't made by, endorsed by or affiliated with NautiKron. This site doesn't offer NautiKron's original firmware.</p>
+            <p class="notice">It links two open-source libraries under the GNU LGPL, Adafruit NeoPixel and Seeed's Arduino core: their licences, and a bundle to relink the firmware with changed versions of them, are on <a href="/about/">About and credits</a>.</p>
           </div>
           <div>
             <div class="warn" role="note">
@@ -291,6 +292,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/08b50c544f/home.js"></script>
+  <script type="module" src="/js/58b90d5f6b/home.js"></script>
 </body>
 </html>

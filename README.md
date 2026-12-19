@@ -21,7 +21,7 @@ commands below from the repository root. Node is the only tool needed (no depend
 | `https://crterminal.xensoft.com/` | `sites/crterminal/` | CRTerminal showcase (a Mac app, not in the App Store). Listed on the main page as a preview (`"soon": true`); its button says "Coming soon for the Mac". Includes a "Coming next" section from the app repo's `docs/ROADMAP.md`. Images: icon from the cTerm repo's picked AppIcon (`gen-prompt-f36`), screens are frames the app drew itself (harness `dump`), padded to 16:10. |
 | `https://crterminal.xensoft.com/privacy/` | `sites/crterminal/privacy/` | Privacy policy (the app collects nothing and makes no network connections of its own) |
 | `https://crterminal.xensoft.com/support/` | `sites/crterminal/support/` | Support page and FAQ |
-| `https://tideclock.xensoft.com/` | `sites/tideclock/` | Tide clock setup: a web app (not an App Store app) for John's replacement firmware on the NautiKron Tidal Lock clock. It finds NOAA stations, builds and checks station files, previews the panel and changes the clock's settings over USB (Web Serial). **Unlisted** (`"unlisted": true`): no main-page card, no footer line. The page and its scripts come from the NautiKron-Tidal-Lock repo (`web/sync-site.sh`, its `web/README.md`); its support and privacy pages and images live here. Scripts sit in `js/<hash>/` so a new version never mixes with a cached old one. |
+| `https://tideclock.xensoft.com/` | `sites/tideclock/` | Tide clock setup: a web app (not an App Store app) for John's replacement firmware on the NautiKron tide clock (made by Digital Horology). It finds NOAA stations, previews the panel and changes the clock's settings over USB (Web Serial). Listed on the main page since 19 December 2026; the card's banner is a copy of its `img/og.jpg`. The page and its scripts come from the NautiKron-Tidal-Lock repo (`web/sync-site.sh`, its `web/README.md`); its support and privacy pages and images live here. Scripts sit in `js/<hash>/` and NOAA's station data in `stations/<hash>/` so a new version never mixes with a cached old one. |
 | `https://tideclock.xensoft.com/support/`, `/privacy/` | `sites/tideclock/…` | Its support page and privacy policy (the page collects nothing; the browser fetches station data from NOAA) |
 | `…/app-ads.txt` | `sites/www/`, `sites/<app>/` | AdMob's authorized-seller line, on every host whose app uses AdMob |
 | `/shared/…` on every host | `sites/shared/` | `site.css` (the terminal theme), the Lilita One font (OFL; used for share images, not loaded by the pages), the Xensoft mark (`img/`), the 404 page |
@@ -53,11 +53,11 @@ loads anything from another site, or a page misses the shared stylesheet; run it
 
 `apps.json` is the app list, in footer order: `{ "site": "<folder>", "name": "<short name>", "released": false }`.
 `"collectsNoData": true` adds a "Collects no data" badge to that app's card and home page; set it only when the
-app's privacy policy says it collects nothing (Moonbubble and CRTerminal today; not apps with ads). `released` controls what visitors see (footer links, the main-page card); `unreleased` controls what `deploy.sh`
+app's privacy policy says it collects nothing (Moonbubble, CRTerminal and Tide Clock today; not apps with ads). `released` controls what visitors see (footer links, the main-page card); `unreleased` controls what `deploy.sh`
 uploads. They differ while an app is in App Review: live pages, hidden card. An optional `"soon": true` on a
 released app adds a "Coming soon" chip to its main-page card (stamped, like `hidden`) for an app that is listed
 on the site before its App Store listing exists. `"unlisted": true` is for a site that's live but shown nowhere else
-(Tide Clock): no main-page card is needed or allowed, and the footers' app lists leave it out.
+(none today): no main-page card is needed or allowed, and the footers' app lists leave it out.
 `"footerLinks": [{ "href": "/about/", "label": "About and credits" }]` adds links to that app's own footer column,
 after Home, Support and Privacy policy, on its own pages only (Tide Clock's About and credits page).
 

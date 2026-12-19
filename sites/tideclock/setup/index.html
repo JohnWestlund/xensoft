@@ -7,6 +7,7 @@
   <meta name="description" content="Choose NOAA tide and current stations for a GPS tide clock, preview its LED panel with your settings, and send both to the clock over USB from Chrome or Edge.">
   <link rel="canonical" href="https://tideclock.xensoft.com/setup/">
   <meta name="theme-color" content="#3a2213">
+  <meta name="tide-stations" content="/stations/e5614a189c/">
   <meta name="tide-firmware" content="1.8" data-file="/firmware/tide-clock-1.8-4551a4d.uf2">
   <meta property="og:title" content="Tide Clock setup">
   <meta property="og:description" content="Choose tide and current stations, preview the LED panel and change the clock's settings over USB.">
@@ -16,7 +17,7 @@
   <link rel="icon" type="image/png" href="/img/favicon.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="stylesheet" href="/shared/site.css">
-  <link rel="modulepreload" href="/js/41af8bb9a7/app.js">
+  <link rel="modulepreload" href="/js/87298bc0c6/app.js">
   <style>
     .intro { padding-top: clamp(18px, 3vw, 30px); padding-bottom: 0; }
     .intro h1 { color: var(--accent); text-shadow: 4px 4px 0 var(--black), 0 0 30px var(--glow); margin-bottom: 0.2em; font-size: clamp(1.7rem, 4vw, 2.4rem); }
@@ -244,7 +245,7 @@
     .map .c { fill: var(--accent); }
     .map .t, .map .c { cursor: pointer; stroke: var(--black); stroke-width: 1; vector-effect: non-scaling-stroke; }
     .map .sel { stroke: var(--fg); stroke-width: 2.5; }
-    .map .c.off { fill: #8b949e; opacity: 0.75; }
+    .map .c.off, .map .t.off { fill: #8b949e; opacity: 0.75; }
     .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8rem; color: var(--fg-soft); margin: 6px 0 0; }
     .key span[hidden] { display: none; }
     .key .attrib { margin: 0 0 0 auto; }
@@ -286,8 +287,10 @@
 
     /* The clock bar: the clock, the changes not saved, Undo and Save, on top of the page (at the bottom on phones). */
     :root { --cbar-top: 57px; --cbar-h: 62px; }
-    .cbar { position: sticky; top: var(--cbar-top); z-index: 4; background: color-mix(in srgb, var(--term) 95%, transparent);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3); }
+    /* Both bars solid, with no blur behind them: what scrolls under see-through bars flickered. The second
+       tucks 1px under the first, so no seam opens between them at odd zooms. */
+    .bar { background: var(--term-hi); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .cbar { position: sticky; top: calc(var(--cbar-top) - 1px); z-index: 4; background: var(--term); border-top: 1px solid var(--term); border-bottom: 1px solid var(--line); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3); }
     .cbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 60px; padding-top: 6px; padding-bottom: 6px; }
     .cb-state { margin: 0 auto 0 0; display: flex; align-items: center; gap: 9px; font: 700 0.86rem/1.35 var(--mono); color: var(--fg); min-width: 0; flex: 1 1 190px; }
     .cb-state span:last-child { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -534,11 +537,11 @@
   <main id="main">
     <div class="wrap intro">
       <h1>Tide clock setup</h1>
-      <p class="lede">Choose the stations your clock predicts, see its panel with your settings, and send both to the clock over USB.</p>
+      <p class="lede">Choose the stations your clock predicts, see its panel with your settings, and save both on the clock over USB.</p>
       <!-- BEGIN no-data -->
       <!-- END no-data -->
       <div class="browser-banner" id="browser-banner" role="alert" hidden></div>
-      <p class="notice">For the NautiKron Tidal Clock running John Westlund's replacement firmware (<a href="/">what it does</a>). A clock on its original firmware can get it here. Not made by or affiliated with NautiKron.</p>
+      <p class="notice">For the NautiKron tide clock running John Westlund's replacement firmware (<a href="/">what it does</a>). A clock on its original firmware can get it here. Not made by or affiliated with Digital Horology, the clock's maker.</p>
     </div>
 
     <div class="wrap app">
@@ -592,7 +595,7 @@
             <button type="button" class="btn quiet" id="pv-now" aria-pressed="true">Now</button>
           </div>
         </div>
-        <p class="hint pv-about" style="margin-top:10px">This is the clock's own code running in your browser, with your settings. The screen buttons and the time of day are only for this preview. The power figure is the firmware's own estimate from the LED colours, not a measurement.</p>
+        <p class="hint pv-about" style="margin-top:10px">This is the clock's own code running in your browser, with your settings. The screen buttons and the time of day are only for this preview. The power figure is an estimate, based on measurements of one clock.</p>
         </div>
       </section>
 
@@ -665,6 +668,7 @@
           <button type="button" class="tool" id="station-fold" aria-expanded="true" aria-controls="station-body" aria-describedby="station-h">Close</button></div>
         <div id="station-body">
         <p>The clock predicts the water at a NOAA station.</p>
+        <p class="hint" id="st-when">A station you pick goes to the clock when you press Save. Settings show on it at once.</p>
         <div class="from-link" id="st-link" hidden>
           <p id="st-link-text" role="status"></p>
           <div class="actions">
@@ -677,7 +681,7 @@
           <button type="submit" class="btn" id="st-search">Search</button>
           <button type="button" class="btn quiet icon" id="st-here" aria-label="Use my location" aria-busy="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 1.8v3.7M12 18.5v3.7M1.8 12h3.7M18.5 12h3.7"/></svg><span class="tooltip" aria-hidden="true">Use my location</span></button>
         </form>
-        <p class="hint" style="margin-top:6px">Names are of harbours, points and channels, not towns. The first search downloads NOAA's station lists (about 6 MB, once), and your location stays in this browser.</p>
+        <p class="hint" style="margin-top:6px">Names are of harbours, points and channels, not towns. Your location stays in this browser.</p>
         <details class="more" id="st-pos">
           <summary>By latitude and longitude</summary>
           <div class="row">
@@ -702,7 +706,7 @@
                 <button type="button" id="st-zoom-fit" aria-label="Fit the stations">Fit</button>
               </div>
             </div>
-            <p class="key"><span><i style="background:var(--link)"></i>Tide station</span><span class="cur" hidden><i class="dia" style="background:var(--accent)"></i>Current station</span><span class="cur" hidden><i class="dia" style="background:#8b949e"></i>No predictions for it</span><span>+ the place</span><span class="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a></span></p>
+            <p class="key"><span><i style="background:var(--link)"></i>Tide station</span><span class="cur" hidden><i class="dia" style="background:var(--accent)"></i>Current station</span><span id="st-key-off" hidden><i style="background:#8b949e"></i>Can't be used</span><span>+ the place</span><span class="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a></span></p>
           </div>
           <section class="pickgrp" aria-labelledby="tide-h">
             <h3 id="tide-h">Tide station</h3>
@@ -741,20 +745,20 @@
             <p class="hint">These go to the clock with the station. Untick any you want to keep as they are.</p>
           </fieldset>
         <p class="hint" id="st-same" hidden>This is the station on the clock.</p>
-        <p class="hint" id="st-keeps" hidden>The clock keeps a station as soon as it's sent. The ticked settings stay once you press Save.</p>
         <div class="actions" id="st-actions">
-          <button type="button" class="btn" id="st-build" disabled>Build and check</button>
-          <button type="button" class="btn" id="st-push" hidden disabled>Send to the clock</button>
+          <button type="button" class="btn quiet" id="st-again" hidden>Cancel</button>
           <button type="button" class="btn quiet" id="st-download" disabled>Download file</button>
           <button type="button" class="tool" id="st-drop" hidden>Clear the choice</button>
         </div>
         <progress id="st-progress" hidden></progress>
-        <progress id="st-push-progress" max="1" value="0" hidden></progress>
-        <p class="msg" id="st-push-status" role="status"></p>
+        <p class="msg" id="st-build-status" role="status"></p>
         <div class="result" id="st-result" hidden>
-          <dl class="kv" id="st-summary"></dl>
-          <div class="table-scroll" style="margin-top:12px"><table id="st-table"></table></div>
           <p class="msg" id="st-verdict" role="status"></p>
+          <details class="more">
+            <summary>The station file, and what was compared</summary>
+            <dl class="kv" id="st-summary"></dl>
+            <div class="table-scroll" style="margin-top:12px"><table id="st-table"></table></div>
+          </details>
         </div>
         <details class="more">
           <summary>Open a station file</summary>
@@ -801,7 +805,7 @@
     <form method="dialog">
       <h2 id="reset-h">Reset all settings?</h2>
       <p id="reset-what"></p>
-      <label class="check"><input type="checkbox" id="reset-keep" checked> Keep the location, time zone, height range and LED budget</label>
+      <label class="check"><input type="checkbox" id="reset-keep" checked> Keep the location, time zone and height range</label>
       <div class="actions">
         <button class="btn" value="reset" id="reset-yes">Reset</button>
         <button class="btn quiet" value="" id="reset-no">Cancel</button>
@@ -825,6 +829,7 @@
           <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
           <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
           <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+          <li><a href="https://tideclock.xensoft.com/" aria-current="true">Tide Clock</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Tide Clock site">
@@ -840,6 +845,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/41af8bb9a7/app.js"></script>
+  <script type="module" src="/js/87298bc0c6/app.js"></script>
 </body>
 </html>

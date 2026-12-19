@@ -1,5 +1,5 @@
 // The setup page: a simulated clock for the preview (the clock's own code,
-// core.wasm), NOAA for stations, and Web Serial for the real clock. Both
+// core.wasm), NOAA's stations (from this site's files, stations.js), and Web Serial for the real clock. Both
 // clocks speak the same USB protocol (link.js), so every change goes to the
 // preview first (which checks it exactly as the clock will) and then to the
 // clock when one is connected. The clock bar on top counts what the clock
@@ -10,7 +10,7 @@ import { FlashError, SamBA, SerialIO, flash, parseUf2 } from "./samba.js";
 import { showBrowserBanner } from "./browser.js";
 import { Almanac } from "./almanac.js";
 import { openCalendar, shortDate } from "./calendar.js";
-import { Noaa } from "./noaa.js";
+import { Stations } from "./stations.js";
 import { build, crc32, info as packInfo, search, SITE } from "./pack.js";
 import { validate } from "./validate.js";
 import { buildPlate, drawPanel, fitCanvas } from "./panel.js";
@@ -78,8 +78,9 @@ const siteFw = fwMeta && !fwMeta.content.startsWith("@@") ? { version: fwMeta.co
 // a connected clock whose firmware is older than siteFw: shown, but nothing is sent to it
 let stale = null;
 let updating = false;
-const noaa = new Noaa();
-let built = null;            // {blob, info, check}
+// the stations: this site's files, in a folder named for their contents (web/sync-site.sh), or NOAA itself
+const noaa = new Stations(document.querySelector('meta[name="tide-stations"]')?.content ?? "");
+let built = null;            // the station file for what's chosen: {blob, info, check, key, sent, opened, tried}
 let previewName = "";
 let previewPack = null;      // {blob, info, key, assumed, note} on the preview now; null: the sample
 let samplePack = null;       // the preview's own station until another: Roche Harbor with Spieden Channel
@@ -219,7 +220,8 @@ function paintReadout(utc) {
   const slider = $("pv-day");
   if (document.activeElement !== slider || view.now) slider.value = String(Math.min(1435, Math.floor(minute / 5) * 5));
   slider.setAttribute("aria-valuetext", when);
-  $("pv-power").textContent = `Estimated LED power ≈ ${Math.round(ma)} mA, ${((ma / 1000) * 5).toFixed(1)} W at 5 V`;
+  // the whole clock, from the firmware's estimate: measured, 0.11 A with the LEDs dark and 0.5 to 0.6 of the estimate
+  $("pv-power").textContent = `The clock would draw about ${((0.113 + 0.0006 * ma) * 5.2).toFixed(1)} W`;
   for (const b of $("pv-screens").querySelectorAll("button")) b.setAttribute("aria-pressed", String(+b.dataset.mode === mode));
 }
 
@@ -346,7 +348,7 @@ function showOnClock(screen) {
 }
 function sendShow() {
   showTimer = 0;
-  if (!clock || sending || making || updating) { showWant = null; return; }
+  if (!clock || saving || making || updating) { showWant = null; return; }
   if (!clock.idle) { showTimer = setTimeout(sendShow, 150); return; }
   const screen = showWant;
   showWant = null;
@@ -426,13 +428,11 @@ const segment = (key, legend, options) => el("fieldset", { class: "plain" }, el(
 // the sun and the moon on the graph's top row, as one choice like the clock's SKY ROW menu
 const SKIES = [["both", "Sun and moon"], ["sun", "Sun"], ["moon", "Moon"], ["off", "Off"]];
 const skyOf = (s) => (s.sun === "on" ? (s.moon === "on" ? "both" : "sun") : s.moon === "on" ? "moon" : "off");
-// the LED budget: only ever lower than the firmware's own 1000 mA
-const BUDGETS = [["1000", "1000 mA (the most there is)"], ["750", "750 mA"], ["500", "500 mA"]];
 /** A closed group that names what's in it, and says how many changes it holds. */
 const group = (id, title, what, ...kids) => el("details", { class: "more group", id },
   el("summary", {}, el("span", {}, el("b", {}, title), el("small", {}, what)), el("span", { class: "changed", id: `${id}-n`, hidden: true })), ...kids);
 // the settings in each group
-const GROUPS = { "cfg-more": ["time", "phase", "min_ft", "max_ft", "lat", "lon"], "cfg-adv": ["past", "partial", "text", "stale", "budget"] };
+const GROUPS = { "cfg-more": ["time", "phase", "min_ft", "max_ft", "lat", "lon"], "cfg-adv": ["past", "partial", "text", "stale"] };
 const block = (title, aside, ...kids) => el("div", { class: "set" },
   el("div", { class: "set-h" }, el("h3", {}, title), aside ? el("span", { class: "aside", id: aside.id }, aside.text || "") : ""), ...kids);
 
@@ -460,7 +460,7 @@ function buildForm() {
       block("Brightness", { id: "cfg-brightness-out" },
         el("label", { class: "visually-hidden", for: "cfg-brightness" }, "Brightness"),
         el("input", { type: "range", name: "brightness", id: "cfg-brightness", min: 1, max: 100, step: 1, "aria-describedby": "cfg-brightness-note" }),
-        hint("15 % keeps every screen under about 0.6 A by the firmware's estimate. Brighter draws more, up to the firmware's limit of 1 A. That may be too much for some of these boards: a few may have a part rated for 0.5 A where the USB power comes in.", { id: "cfg-brightness-note" })),
+        hint("At 15 % the whole clock should draw about 2.5 W or less. Brighter draws more, up to about 3.7 W, which may be too much for some clocks.", { id: "cfg-brightness-note" })),
       el("div", { class: "set" },
         el("div", { class: "set-h" }, el("h3", { id: "cfg-night-h" }, "Night dimming"), toggle("night_on", "cfg-night-on", "Night dimming")),
         el("div", { class: "grid3", id: "cfg-night-times" },
@@ -505,7 +505,7 @@ function buildForm() {
         row(field("Latitude", num("lat", -90, 90, 0.001)), field("Longitude", num("lon", -180, 180, 0.001)),
           el("button", { type: "button", class: "tool", id: "cfg-from-station" }, "Use the tide station's")),
         hint("Where the clock is, for its sunrise, sunset, moonrise and moonset. Choosing a tide station sets it."))),
-    group("cfg-adv", "Advanced", "rolling graph, bar tops, menu text, GPS warning, LED budget",
+    group("cfg-adv", "Advanced", "rolling graph, bar tops, menu text, GPS warning",
       fieldset("Graph",
         row(check("rolling", "Rolling graph, around now"), field("Hours before now", num("past", 0, 23))),
         hint("The hours before now and the hours ahead, moving along an hour at a time. Its columns don't line up with the hour marks on the case."),
@@ -515,10 +515,7 @@ function buildForm() {
         row(field("Menu text speed", select("text", [["slow", "Slow"], ["medium", "Medium"], ["fast", "Fast"]]))),
         hint("How fast long words scroll in the menu on the clock's button."),
         row(field("Warn when GPS has been silent for (minutes)", num("stale", 1, 10000))),
-        hint("The clock sets its time from GPS and keeps running without it. If it hasn't heard from GPS for this long, an amber dot pulses in the top right corner of the panel. The tides and time still show, and the dot goes away when GPS comes back. If you see it often, move the clock nearer a window.", { id: "cfg-stale-note" })),
-      fieldset("LED current budget",
-        row(field("At most", select("budget", BUDGETS))),
-        hint("The firmware dims any picture it estimates would draw more than this. Lower is gentler on the board and the USB supply, and dimmer. It limits an estimate, so it can't promise a given board is safe.", { id: "cfg-budget-note" }))),
+        hint("The clock sets its time from GPS and keeps running without it. If it hasn't heard from GPS for this long, an amber dot pulses in the top right corner of the panel. The tides and time still show, and the dot goes away when GPS comes back. If you see it often, move the clock nearer a window.", { id: "cfg-stale-note" })))
   );
   $("cfg-screens-count").parentElement.querySelector("h3").id = "cfg-screens-h";
   f.addEventListener("change", onFormChange);
@@ -579,11 +576,6 @@ function fillForm(s) {
   if (s.rotate !== undefined && ![...rot.options].some((o) => o.value === s.rotate)) rot.append(el("option", { value: s.rotate }, `${s.rotate} s`));
   rot.value = s.rotate;
   $("cfg-sky").value = skyOf(s);
-  const budget = $("cfg-budget");
-  if (s.budget !== undefined) {
-    if (![...budget.options].some((o) => o.value === s.budget)) budget.append(el("option", { value: s.budget }, `${s.budget} mA (set elsewhere)`));
-    budget.value = s.budget;
-  }
   // night: off, or from-to hours
   const night = /^(\d+)-(\d+)$/.exec(s.night || "");
   $("cfg-night-on").checked = !!night;
@@ -708,8 +700,8 @@ $("cfg-read").addEventListener("click", async () => {
   say("cfg-status", "Read the clock's settings.", "good");
 });
 
-// what a reset may leave alone: where the clock is, and a lowered LED budget
-const PLACE_KEYS = ["lat", "lon", "zone", "min_ft", "max_ft", "budget"];
+// what a reset may leave alone: where the clock is
+const PLACE_KEYS = ["lat", "lon", "zone", "min_ft", "max_ft"];
 
 $("cfg-defaults").addEventListener("click", () => {
   $("reset-what").textContent = clock
@@ -736,7 +728,10 @@ async function resetAll(keep) {
   }
   try {
     const here = keep ? Object.fromEntries(PLACE_KEYS.filter((k) => onClock[k] !== undefined).map((k) => [k, onClock[k]])) : {};
+    // a current budget lowered with tidepack.py protects this board, and the page has no control for it: never raised here
+    const budget = onClock.budget;
     await clock.defaults();
+    if (+budget < +((await clock.get()).budget)) here.budget = budget;
     if (Object.keys(here).length) await clock.set(here);
     onClock = await clock.get();
     clockUnsaved = true;
@@ -760,13 +755,15 @@ let wasOpen = false;
 
 /** Changes not saved on the clock; with none connected, the settings chosen here and not sent. */
 function pending() {
-  if (clock) return changes(saved, onClock);
+  if (clock) return changes(saved, { ...onClock, ...owed });
   const keys = [...chosen];
   return { count: countKeys(keys), keys };
 }
 const unsavedOnClock = () => !!clock && (pending().count > 0 || (clockUnsaved && !savedKnown));
 /** A station file is built (or opened) and isn't on a clock. */
 const stationPending = () => !!built && !built.sent;
+/** The chosen stations' file is built and matches NOAA: Save may send it. Nothing else is ever sent. */
+const stationReady = () => stationPending() && !making && built.key === choiceKey() && !!built.check?.passed;
 
 /** The closed groups say how many changes they hold. */
 function countGroups() {
@@ -781,13 +778,32 @@ function countGroups() {
   }
 }
 
-/** What the bar says isn't done yet. */
+/** The station choice that no clock has yet, in words: what differs from the clock's. */
+function stationWaits() {
+  const i = clock && lastInfo && !lastInfo.builtIn ? lastInfo : null, cur = theCurrent();
+  if (i && i.station === choice.tide) {
+    if (i.current && !cur) return "current turned off,";
+    if (cur && (i.current !== cur || i.bin !== choice.bin)) return "new current station";
+    return built?.opened ? "opened station file" : "station adjustment";
+  }
+  return cur ? "new stations" : "new station";
+}
+
+/** What the bar says isn't done yet: "2 changes and new stations not saved". */
 function barText(count) {
-  const parts = [];
-  if (count) parts.push(`${count} change${count === 1 ? "" : "s"} not ${clock ? "saved" : "sent"}`);
-  else if (unsavedOnClock()) parts.push("Changes not saved");
-  if (stationNotSent()) parts.push(parts.length ? "station not sent" : "Station not sent");
-  return parts.join(" · ") || (clock ? "Saved" : "No changes");
+  if (saving) return saving.text;
+  const parts = [], not = clock ? "not saved" : "not sent";
+  if (count) parts.push(`${count} change${count === 1 ? "" : "s"}`);
+  else if (unsavedOnClock()) parts.push("changes");
+  let text = "";
+  if (stationNotSent()) {
+    const what = stationWaits(), first = parts.length ? `${parts[0]} ${not} · ` : "";
+    if (making || soon) text = `${first}checking the stations…`;
+    else if (!stationReady()) text = `${first}${what.replace(/,$/, "")} can't be ${clock ? "saved" : "sent"}`;
+    else parts.push(what);
+  }
+  text ||= parts.length ? `${parts.join(" and ")} ${not}` : clock ? "Saved" : "No changes";
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 function updateBar() {
@@ -796,11 +812,11 @@ function updateBar() {
   const text = barText(count);
   $("cb-count").textContent = text;
   $("cb-changes").classList.toggle("none", !open);
-  $("cfg-save").disabled = !unsavedOnClock() || updating;
-  $("cb-undo").disabled = updating || !(count > 0 || unsavedOnClock());
+  $("cfg-save").disabled = !clock || updating || !!saving || !!making?.slow || !(unsavedOnClock() || (stationNotSent() && (stationReady() || making || soon)));
+  $("cb-undo").disabled = updating || !!saving || !open;
   // spoken once when changes appear, and once when they're gone, not on every change
-  if (open !== wasOpen) $("cb-say").textContent = open ? `${text}.` : clock ? "Everything is saved." : "";
-  wasOpen = open;
+  if (open !== wasOpen && !saving && !making) $("cb-say").textContent = open ? `${text}.` : clock ? "Everything is saved." : "";
+  if (!saving && !making) wasOpen = open;
   countGroups();
   if (clock) {
     $("usb-settings").textContent = unsavedOnClock() ? "Changed, not saved" : clockDefault ? "Defaults (never saved)" : "Saved";
@@ -809,7 +825,7 @@ function updateBar() {
   // the state of the clock
   const dot = $("cb-dot");
   dot.className = `dot${clock ? " on" : stale ? " amber" : ""}`;
-  $("cb-text").textContent = clock ? `Clock connected · firmware ${clock.fwVersion} · ${clockStation}`
+  $("cb-text").textContent = clock ? `Clock connected · firmware ${clock.fwVersion} · ${stationNotSent() ? "still has" : "has"} ${clockStation}`
     : stale ? `Clock connected · update it to change its settings or stations`
     : phone ? "This browser can't connect to the clock" : "No clock connected";
   $("cb-connect").hidden = phone || !!transport || updating;
@@ -821,23 +837,117 @@ let clockUnsaved = false;     // INFO says settings=unsaved
 let clockDefault = false;     // INFO says settings=default: none ever saved
 let clockStation = "";
 
-$("cfg-save").addEventListener("click", async () => {
-  const now = { ...onClock };
+// ---- Save: the one step that puts things on the clock for good ---------------------------
+
+let saving = null;           // {text}: what the bar says while it goes
+let saveWaits = false;       // Save was pressed while a station was being built
+let owed = {};               // the settings that go with a station the clock has by now, and that it hasn't taken yet
+
+$("cfg-save").addEventListener("click", () => saveAll());
+
+/** What the clock has, for a message. */
+const hasNow = () => (lastInfo?.builtIn ? "Roche Harbor (default)" : clockStation || "its old stations");
+
+/**
+ * Everything that waits, in an order that can stop anywhere: the station file (the clock checks it, and
+ * keeps its old one until the new one is complete), the settings that go with it, then SAVE. Whatever
+ * didn't get there still waits, and the message says what the clock has.
+ */
+async function saveAll() {
+  if (saving || saveWaits || updating || !clock) return;
+  if (soon) make();
+  if (making) {                               // pressed just as a pick is being built: it goes when that's done
+    saveWaits = true;
+    while (making) await making.done;
+    saveWaits = false;
+    if (saving || !clock || (stationNotSent() && !stationReady())) return;      // the page says why
+  }
+  const link = clock, mine = stationNotSent() && stationReady() ? built : null, had = hasNow();
+  const left = stationNotSent() && !mine;             // a station that didn't pass: the settings can be saved without it
+  let at = 0, step = "station", rows = [];
+  saving = { text: mine ? "Sending the stations… 0 %" : "Saving…" };
+  busy++;
+  updateButtons();
+  $("cb-say").textContent = mine ? "Sending the stations." : "Saving.";
+  let words = "", kind = "good";
   try {
-    await clock.save();
+    if (mine) {
+      const change = withChange();
+      rows = WITH.filter((k) => withRows[k]?.on).map((k) => ({ range: "height range", place: "location", zone: "time zone" }[k]));
+      mine.tried = true;
+      await link.push(mine.blob, crc32(mine.blob), (p) => {
+        at = p;
+        saving.text = `Sending the stations… ${Math.round(p * 100)} %`;
+        updateBar();
+      });
+      mine.sent = true;
+      choice.adopted = true;                  // it's the clock's own now
+      owed = change;
+      for (const k of WITH) if (withRows[k]) withRows[k].on = false;      // settings like any others from here
+    }
+    step = "with";
+    saving.text = "Saving…";
+    updateBar();
+    if (Object.keys(owed).length) {
+      await link.set(owed);
+      Object.assign(onClock, owed);
+      owed = {};
+    }
+    step = "save";
+    const now = { ...onClock };
+    await link.save();
     saved = now;
     savedKnown = true;
     clockUnsaved = false;
-    say("cfg-status", "Saved on the clock.", "good");
-  } catch (err) { say("cfg-status", `Couldn't save: ${err.message}`, "bad"); }
-  updateBar();
-  refreshUsb();
-});
+    words = mine ? `Saved. The clock has the new stations${rows.length ? `, with their ${rows.join(", ").replace(/, ([^,]*)$/, " and $1")}` : ""}.`
+      : `Saved on the clock.${left ? " The stations you picked aren't on it." : ""}`;
+  } catch (err) {
+    kind = "bad";
+    const why = err.message.replace(/\.$/, ""), gone = clock !== link || transport?.closed;
+    const again = gone ? "Connect it and press Save again: nothing here is lost." : "Press Save to try again.";
+    if (step === "station") {
+      words = `The stations weren't sent${at ? `, stopped at ${Math.round(at * 100)} %` : ""}: ${gone ? "the clock was disconnected" : why}. ${
+        at < 1 || !gone ? `The clock still has ${had}, and nothing was saved.` : "Nothing was saved, and the clock says which stations it has once it's connected."} ${again}`;
+    } else if (step === "with" && !gone && !/^No answer/.test(why)) {
+      // it won't take them, now or later: they're let go, and what else there is still waits for Save
+      owed = {};
+      words = `The clock has the new stations, but refused the settings that go with them: ${why}. Nothing else was saved yet. Press Save to keep the rest.`;
+    } else {
+      words = `${mine ? "The clock has the new stations, but its settings aren't saved" : "Not saved"}: ${gone ? "the clock was disconnected" : why}. ${again}`;
+    }
+  }
+  saving = null;
+  busy--;
+  if (clock !== link) keepOwed();
+  if (mine?.sent) {
+    linkDone();
+    following = "";
+  }
+  await refreshUsb();
+  if (kind === "bad" && step === "with" && clock === link && !Object.keys(owed).length) await toPreview(onClock);
+  say("cfg-status", words, kind);
+  choiceChanged();
+  updateButtons();
+  settleFold("station");
+}
+
+/** The clock went before it took these: they're kept as settings chosen here, for when it's back. */
+function keepOwed() {
+  for (const k of Object.keys(owed)) chosen.add(k);
+  owed = {};
+}
 
 $("cb-undo").addEventListener("click", () => undo());
 
-/** Back to the settings saved on the clock (REVERT, which answers as GET); with no clock, to where the preview started. */
+/**
+ * Drops all that waits. The stations go back to the clock's own (none of them had reached it), and the
+ * settings to those saved on it (REVERT, which answers as GET); with no clock, to where the preview started.
+ */
 async function undo() {
+  if (saving) return;
+  owed = {};
+  const station = stationNotSent();
+  if (station) await dropStation();
   if (clock) {
     try {
       saved = await clock.revert();
@@ -846,7 +956,7 @@ async function undo() {
       clockUnsaved = false;
       await toPreview(onClock);
       await retick();
-      say("cfg-status", "Back to the settings saved on the clock.", "good");
+      say("cfg-status", station ? "Back to the stations and settings saved on the clock." : "Back to the settings saved on the clock.", "good");
     } catch (err) {
       say("cfg-status", `Couldn't undo: ${err.message}`, "bad");
     }
@@ -862,9 +972,9 @@ async function undo() {
   updateBar();
 }
 
-// a clock with changes not saved: say so before the page goes
+// a clock with anything not saved, or being sent: say so before the page goes
 addEventListener("beforeunload", (e) => {
-  if (clock && pending().count > 0) { e.preventDefault(); e.returnValue = ""; }
+  if (clock && (saving || pending().count > 0 || stationNotSent())) { e.preventDefault(); e.returnValue = ""; }
 });
 
 $("cb-update").addEventListener("click", () => {
@@ -1018,6 +1128,13 @@ async function takeClock(link) {
   following = "";
   await refreshUsb();
   if (clock !== link) return;
+  // the cable went just as the clock took the stations: it has them, and only what goes with them waits
+  if (stationPending() && built.key === choiceKey() && sameAsClock() && String(lastInfo.years) === String(built.info.years)
+    && (built.tried || !built.opened)) {
+    if (built.tried) Object.assign(mine, withChange());
+    built.sent = true;
+    choice.adopted = true;
+  }
   chosen.clear();
   chosenFrom = "";
   await toPreview(onClock);
@@ -1052,6 +1169,7 @@ function keepUnsaved() {
   if (!clock) return 0;
   const { keys, count } = pending();
   for (const k of keys) chosen.add(k);
+  owed = {};
   return count;
 }
 
@@ -1090,7 +1208,7 @@ async function disconnect(note = "Disconnected.", kind = "") {
   if (t) await t.close();
   $("usb-info").hidden = true;
   say("usb-status", `${note}${kept ? ` The ${one ? "change" : `${kept} changes`} it hadn't saved ${one ? "is" : "are"} still here, and ${
-    one ? "goes" : "go"} back on when you connect it.` : ""}`, kind, !!kept);
+    one ? "goes" : "go"} back on when you connect it.` : ""}`, kind, !!kept && !saving);
   clockUnsaved = false;
   clockStation = "";
   if (choice.adopted) clearChoice();
@@ -1163,8 +1281,8 @@ function poll() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && clock) refreshUsb(); });
 
 /**
- * The preview follows the connected clock's station: the same file, rebuilt from NOAA (or the
- * browser's copy of it), or the built-in station. Offline, or a station NOAA doesn't know: the
+ * The preview follows the connected clock's station: the same file, rebuilt from its constants (or
+ * the browser's copy of it), or the built-in station. Offline, or a station NOAA doesn't know: the
  * preview keeps its station and says so.
  */
 let following = "";
@@ -1186,7 +1304,7 @@ async function followClock(i) {
   }
   clockStation = `${i.station}${i.current ? ` + ${i.current}` : ""}`;
   updateBar();
-  // the station file this page just built and sent: no need to ask NOAA
+  // the station file this page just built and sent: no need to build it again
   if (built?.sent && built.info.tide.id === i.station && (built.info.current?.id ?? null) === i.current
     && (i.bin == null || built.info.current?.bin === i.bin)) {
     clockStation = `${built.info.tide.name}${built.info.current ? ` + ${built.info.current.name}` : ""}`;
@@ -1197,7 +1315,7 @@ async function followClock(i) {
     return;
   }
   if (stationPending()) showPending();
-  else $("pv-station").textContent = `Preview: getting the clock's station (${clockStation}) from NOAA…`;
+  else $("pv-station").textContent = `Preview: getting the clock's station (${clockStation})…`;
   try {
     const out = await packForInfo(noaa, i, { storage: localStorage });
     if (following !== want) return;
@@ -1211,13 +1329,13 @@ async function followClock(i) {
     setPreviewName(inf);
   } catch (err) {
     if (following !== want || stationPending()) return;
-    setPreviewName(previewPack ? previewPack.info : samplePack, `The clock's station (${clockStation}) couldn't be fetched from NOAA (${err.message.replace(/\.$/, "")}), so the preview shows ${previewPack?.info ? "the station it had" : "the sample station"}.`);
+    setPreviewName(previewPack ? previewPack.info : samplePack, `The clock's station (${clockStation}) couldn't be fetched (${err.message.replace(/\.$/, "")}), so the preview shows ${previewPack?.info ? "the station it had" : "the sample station"}.`);
   }
   updateBar();
 }
 
 /** The preview keeps a station that's built and not sent, whatever the clock has. */
-function showPending() { setPreviewName(built.info, clock ? "Not on the clock yet: send it under Stations." : ""); }
+function showPending() { setPreviewName(built.info, clock ? "Not on the clock yet: Save sends it." : ""); }
 
 function updateButtons() {
   const on = !!clock;
@@ -1231,19 +1349,16 @@ function updateButtons() {
   $("fw-go").disabled = updating;
   $("legacy-boot").disabled = updating || !$("legacy-ack").checked;
   $("cfg-read").disabled = !on;
-  // one button: build (and send, with a clock), or send what's built already
-  const ready = on && stationPending() && !!built.check?.passed && !making, differs = stationNotSent();
-  $("st-push").hidden = !ready && !sending;
-  $("st-push").disabled = !ready || !!sending;
-  $("st-build").hidden = ready || !!sending;
-  $("st-build").textContent = on ? "Build and send" : "Build and check";
-  $("st-build").disabled = !choice.tide || making || (on && !differs);
-  $("st-download").disabled = !choice.tide || making || !!sending;
-  $("st-drop").hidden = !differs || !choice.tide || making || !!sending;
+  const differs = stationNotSent(), ready = built?.key === choiceKey();
+  $("st-download").disabled = !choice.tide || !!making || !!saving || (stationPending() && ready && !built.check?.passed);
+  $("st-drop").hidden = !differs || !choice.tide || !!saving;
   $("st-drop").textContent = on && lastInfo && !lastInfo.builtIn ? "Keep the clock's station" : "Clear the choice";
-  $("st-with").hidden = !choice.tide || (on && !differs);
+  // a check that NOAA has to answer can be stopped, and asked for again
+  $("st-again").hidden = !choice.tide || !differs || !!saving || !!soon || !(making ? making.slow : !ready || built.check?.error);
+  $("st-again").textContent = making ? "Cancel" : "Check it again";
+  $("st-with").hidden = !differs || !ready || !built.info;
   $("st-same").hidden = !(on && choice.tide && !differs);
-  $("st-keeps").hidden = !(on && choice.tide && differs);
+  $("st-when").hidden = phone;
   drawFolds();
 }
 
@@ -1481,12 +1596,17 @@ let listsLoaded = false;
 let states = new Map();      // a tide station's state, by id
 
 async function lists() {
-  if (!listsLoaded) say("st-status", "Downloading NOAA's station lists (about 6 MB, once)…");
+  if (!listsLoaded) {
+    say("st-status", "Getting the station list…");
+    if (!(await noaa.index())) say("st-status", "This site's station list couldn't be loaded, so NOAA's own is being downloaded (about 6 MB, once)…");
+  }
   const out = await Promise.all([noaa.tideListing(), noaa.currentListing()]);
   listsLoaded = true;
   if (!states.size) states = new Map(out[0].map((s) => [s.id, s.state || ""]));
   return out;
 }
+
+$("st-q").addEventListener("focus", () => { noaa.index(); }, { once: true });      // ready by the time the name is typed
 
 $("st-search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1507,7 +1627,7 @@ $("st-search-form").addEventListener("submit", async (e) => {
   const hit = (s) => words.every((w) => s.name.toLowerCase().includes(w) || (s.state || "").toLowerCase() === w);
   const seen = new Set();
   const matches = [
-    ...tides.filter(hit).map((s) => ({ id: s.id, name: s.name, state: s.state || "", lat: +s.lat, lon: +s.lng, tide: true })),
+    ...tides.filter(hit).map((s) => ({ id: s.id, name: s.name, state: s.state || "", lat: +s.lat, lon: +s.lng, tide: true, unusable: !!s.unusable })),
     ...currents.filter(hit).filter((s) => !seen.has(s.id) && seen.add(s.id))
       .map((s) => ({ id: s.id, name: s.name, state: "", lat: +s.lat, lon: +s.lng, tide: false })),
   ];
@@ -1524,7 +1644,7 @@ $("st-search-form").addEventListener("submit", async (e) => {
 function showMatches(matches) {
   const shown = matches.slice(0, 12);
   $("st-list-h").textContent = `${matches.length} stations match${matches.length > shown.length ? `; the first ${shown.length}` : ""}. Choose one to see what is near it.`;
-  $("st-rows").replaceChildren(...shown.map((m) => stationRow(m, m.tide, `${m.tide ? "Tide" : "Current"} · ${m.state ? `${m.state} · ` : ""}NOAA ${m.id}`,
+  $("st-rows").replaceChildren(...shown.map((m) => stationRow(m, m.tide, `${m.tide ? "Tide" : "Current"} · ${m.state ? `${m.state} · ` : ""}NOAA ${m.id}${m.unusable ? " · can't be used" : ""}`,
     el("button", { type: "button", class: "tool", "aria-label": `Show ${m.name} and the stations near it`, onclick: () => goToMatch(m) }, "Show"))));
   $("st-list").hidden = false;
 }
@@ -1577,7 +1697,7 @@ function drawPick() {
   $("tide-open").setAttribute("aria-expanded", String(open.tide));
   $("tide-list").hidden = !open.tide || !found;
   if (found && open.tide) {
-    $("tide-list").replaceChildren(...found.tide.map((s) => stationRow(s, true, tideSub(s), useButton(s, true), s.id === choice.tide)));
+    $("tide-list").replaceChildren(...found.tide.filter((s) => !s.unsupported || s.id === choice.tide).map((s) => stationRow(s, true, tideSub(s), useButton(s, true), s.id === choice.tide)));
   }
   // the current: off until it's asked for
   const c = currentOf(choice.current), near = found?.usable ?? [];
@@ -1595,16 +1715,18 @@ function drawPick() {
   $("cur-sub").textContent = choice.current ? (c ? currentSub(c) : "") : "Pick one from the list or the map. Until you do, the clock gets the tide only.";
   $("cur-open").hidden = !choice.current;
   $("cur-open").setAttribute("aria-expanded", String(open.cur));
-  const bins = c?.bins ?? [];
+  const bins = c?.bins ?? [], bad = c?.badBins ?? [];
   $("cur-bin-f").hidden = !choice.current || !bins.length;
-  $("cur-bin").replaceChildren(...bins.map((b) => el("option", { value: b.bin, selected: b.bin === choice.bin }, depthText(b))));
-  $("cur-bin").disabled = bins.length < 2;
+  $("cur-bin").replaceChildren(...bins.map((b) => el("option", { value: b.bin, selected: b.bin === choice.bin }, depthText(b))),
+    ...bad.map((b) => el("option", { value: b.bin, disabled: true, selected: b.bin === choice.bin }, `${depthText(b)}: can't be used`)));
+  $("cur-bin").disabled = bins.length + bad.length < 2;
   $("cur-list").hidden = !choice.curOn || !open.cur || !found;
   if (found && choice.curOn && open.cur) {
     $("cur-list").replaceChildren(...found.current.filter((s) => !s.unsupported)
       .map((s) => stationRow(s, false, currentSub(s), useButton(s, false), s.id === choice.current)));
   }
   for (const k of document.querySelectorAll(".key .cur")) k.hidden = !choice.curOn;
+  $("st-key-off").hidden = !found || ![...found.tide, ...(choice.curOn ? found.current : [])].some((s) => s.unsupported);
   updateButtons();
 }
 
@@ -1620,10 +1742,10 @@ function picked(button) {
   const had = at === document.body || $("st-finder").contains(at), keyboard = !!at.matches?.(":focus-visible");
   drawStations();
   if (had) $(button).focus({ preventScroll: !keyboard });
-  prepareWith();
   choiceChanged();
 }
 function chooseTide(s) {
+  if (s.unsupported) return;
   Object.assign(choice, { tide: s.id, byHand: true, adopted: false });
   open.tide = false;
   picked("tide-open");
@@ -1651,7 +1773,7 @@ $("cur-on").addEventListener("change", async (e) => {
   choiceChanged();
 });
 $("cur-bin").addEventListener("change", (e) => { choice.bin = +e.target.value; choice.adopted = false; drawPick(); choiceChanged(); });
-for (const id of ["st-offset", "st-factor"]) $(id).addEventListener("input", () => { choice.adopted = false; choiceChanged(); });
+for (const id of ["st-offset", "st-factor"]) $(id).addEventListener("input", () => { choice.adopted = false; choiceChanged(600); });
 
 /**
  * The stations around the position typed, found or dragged to. keep: the map was only moved, so picks
@@ -1677,12 +1799,15 @@ async function find(keep = false) {
   found = around(all);
   $("st-list").hidden = true;
   let note = "";
-  const nearest = found.tide[0];
+  const nearest = found.tide.find((s) => !s.unsupported);
   if (!(keep && found.tide.some((s) => s.id === choice.tide))) {
-    const now = place.kind === "match" && place.match.tide ? place.match.id : PICK_NEAREST ? nearest?.id ?? null : null;
-    if (choice.byHand && was && now !== choice.tide) {
-      note = now ? `The tide station you picked, ${was.name}, is replaced by ${tideOf(now).name}, the nearest to ${placeName()}. Pick again if that isn't right.`
-        : `The tide station you picked, ${was.name}, isn't near ${placeName()}: pick another.`;
+    const asked = place.kind === "match" && place.match.tide ? tideOf(place.match.id) : null;
+    const now = asked && !asked.unsupported ? asked.id : PICK_NEAREST ? nearest?.id ?? null : null;
+    if (asked?.unsupported) note = `${asked.name} can't be used: ${asked.unsupported}.${now ? ` ${nearest.name}, the nearest that can, is picked.` : ""}`;
+    if ((choice.byHand || choice.adopted) && was && now !== choice.tide) {
+      const whose = choice.adopted ? "The clock's tide station" : "The tide station you picked";
+      note = now ? `${note ? `${note} ` : ""}${whose}, ${was.name}, is replaced by ${tideOf(now).name}, the nearest to ${placeName()}. Pick again if that isn't right.`
+        : `${note ? `${note} ` : ""}${whose}, ${was.name}, isn't near ${placeName()}: pick another.`;
     }
     Object.assign(choice, { tide: now, byHand: false, adopted: false });
     open.tide = !now;
@@ -1695,21 +1820,28 @@ async function find(keep = false) {
   if (place.kind === "match" && !place.match.tide) choice.curOn = true;
   if (choice.curOn && !choice.current && !found.usable.length) choice.curOn = false;
   open.cur = !choice.current;
-  if (nearest?.miles > 60) say("st-status", `The nearest tide station is ${Math.round(nearest.miles)} miles away. NOAA's stations cover the US coasts and islands.`, "bad");
+  if (nearest?.miles > 60) say("st-status", `The nearest tide station the clock can use is ${Math.round(nearest.miles)} miles away. NOAA's stations cover the US coasts and islands.`, "bad");
   else say("st-status", note, "", !!note);
   drawStations();
-  prepareWith();
   choiceChanged();
 }
-/** The nearest dozen of each from a search, and the currents near enough to offer. */
-const around = (all) => ({ site: all.site, tide: all.tide.slice(0, 12), current: all.current.slice(0, 12),
+/** The nearest dozen the clock can use, and up to a dozen among them that it can't (grey on the map). */
+function nearestOf(list) {
+  const ok = list.filter((s) => !s.unsupported).slice(0, 12), reach = ok.length ? ok[ok.length - 1].miles : Infinity;
+  const not = list.filter((s) => s.unsupported && s.miles <= reach).slice(0, 12);
+  return [...ok, ...not].sort((a, b) => a.miles - b.miles);
+}
+/** The stations to show from a search, and the currents near enough to offer. */
+const around = (all) => ({ site: all.site, tide: nearestOf(all.tide), current: nearestOf(all.current),
   usable: all.current.filter((c) => !c.unsupported && c.miles <= NEAR) });
 
 /** NOAA's lists around the station that's chosen already (the clock's, a file's or a link's), the picks kept. */
 async function lookAround() {
   if (!choice.tide) return false;
   try {
-    const t = (await lists())[0].find((s) => s.id === choice.tide);
+    await lists();
+    await noaa.need(choice.tide, choice.current);      // one this site doesn't have: NOAA may
+    const t = (await noaa.tideListing()).find((s) => s.id === choice.tide);
     if (!t) throw new Error(`NOAA doesn't list tide station ${choice.tide}`);
     $("st-lat").value = (+t.lat).toFixed(3);
     $("st-lon").value = (+t.lng).toFixed(3);
@@ -1757,19 +1889,28 @@ function sameAsClock() {
   return !!clock && !!i && !i.builtIn && i.station === choice.tide && (i.current ?? null) === theCurrent()
     && (!theCurrent() || i.bin === choice.bin) && (i.offset ?? 0) === at.offset && Math.abs((i.factor ?? 1) - at.factor) < 0.0006;
 }
-/** A station is chosen (or built) here that no clock has. */
-const stationNotSent = () => (choice.tide ? !sameAsClock() : stationPending());
+/** A station is chosen (or a file opened) here that no clock has. */
+const stationNotSent = () => (choice.tide ? !sameAsClock() || (stationPending() && !!built.opened && built.key === choiceKey()) : false);
 
-$("st-drop").addEventListener("click", async () => {
+/** The station choice goes: back to the clock's own, or to none. */
+async function dropStation() {
+  clearTimeout(soon);
+  soon = 0;
+  making = null;
+  $("st-progress").hidden = true;
   clearChoice();
-  if (built) await dropBuilt();
-  if (clock && lastInfo) { following = ""; await followClock(lastInfo); }
+  say("st-build-status", "");
+  if (stationPending()) await dropBuilt();
+  else if (clock && lastInfo) { following = ""; await followClock(lastInfo); }
   linkDone();
   updateButtons();
+}
+$("st-drop").addEventListener("click", async () => {
+  await dropStation();
   (choice.tide ? $("tide-open") : $("st-q")).focus();
 });
 
-// ---- a station that came in a link: shown, then chosen; building and sending wait for a click ----
+// ---- a station that came in a link: shown, and chosen; it waits for Save like any other choice ----
 
 async function showLinkStation(st) {
   $("st-link").hidden = false;
@@ -1780,7 +1921,7 @@ async function showLinkStation(st) {
   }
   const extras = [st.offset ? `${st.offset > 0 ? "+" : "−"}${Math.abs(st.offset)} min` : "", st.factor !== 1 ? `heights × ${st.factor}` : ""].filter(Boolean).join(", ");
   const ids = `tide station ${st.tide}${st.current ? ` and current station ${st.current}` : ", no current station"}${extras ? ` (${extras})` : ""}`;
-  $("st-link-text").textContent = `The link brought ${ids}. Looking it up at NOAA…`;
+  $("st-link-text").textContent = `The link brought ${ids}. Looking it up…`;
   Object.assign(choice, { tide: st.tide, current: st.current, bin: st.bin, curOn: !!st.current, byHand: true, adopted: false });
   $("st-offset").value = String(st.offset);
   $("st-factor").value = String(st.factor);
@@ -1793,22 +1934,27 @@ async function showLinkStation(st) {
     $("st-link-go").onclick = () => showLinkStation(st);
     return;
   }
-  const t = tideOf(st.tide), c = found.current.find((x) => x.id === st.current && !x.unsupported);
+  const t = tideOf(st.tide), cAny = found.current.find((x) => x.id === st.current), c = cAny?.unsupported ? null : cAny;
+  if (t.unsupported) {
+    clearChoice();
+    $("st-link-text").textContent = `The link brought ${t.name}, which can't be used: ${t.unsupported}. Nothing was chosen: pick another station below.`;
+    return;
+  }
   let note = "";
   if (st.current && !c) {
-    note = ` NOAA has no predictions for current station ${st.current}, so none is picked.`;
+    note = cAny ? ` Its current station, ${cAny.name}, can't be used (${cAny.unsupported}), so none is picked.`
+      : ` NOAA has no predictions for current station ${st.current}, so none is picked.`;
     Object.assign(choice, { current: null, bin: null, curOn: false });
   } else if (c && !c.bins.some((b) => b.bin === st.bin)) {
     choice.bin = c.bins[0].bin;
-    if (st.bin != null) note = ` NOAA doesn't list depth bin ${st.bin} there, so its first depth is picked.`;
+    if (st.bin != null) note = ` ${c.badBins.some((b) => b.bin === st.bin) ? `Depth bin ${st.bin} there can't be used` : `NOAA doesn't list depth bin ${st.bin} there`}, so its first depth is picked.`;
   }
   open.tide = false;
   open.cur = !choice.current;
   drawStations();
-  prepareWith();
   choiceChanged();
   $("st-link-text").textContent = `The link brought ${t.name}${c ? ` with ${c.name}` : ", no current station"}${extras ? ` (${extras})` : ""}. `
-    + `It's chosen below. Nothing is built or sent until you press the button.${note}`;
+    + `It's chosen below${phone ? ", and goes with the link you copy here." : ", and goes to the clock when you press Save."}${note}`;
 }
 /** The link's message is done with once its station is sent or put aside. */
 function linkDone() { $("st-link").hidden = true; linkUsed(); }
@@ -1823,21 +1969,42 @@ function spot() {
 }
 const choiceKey = () => JSON.stringify([choice.tide, theCurrent(), theCurrent() ? choice.bin : null, spot()]);
 
-/** Another station, depth, shift or factor: a file built for the last choice is no longer what's shown, so it goes. */
-function choiceChanged() {
+let soon = 0;                // a build that waits for the typing to end
+/**
+ * Another station, depth, shift or factor: its file is built straight away and goes on the preview.
+ * The clock's own again: the preview goes back to it.
+ */
+function choiceChanged(wait = 0) {
   updateButtons();
-  if (sending || !built || built.key === choiceKey()) return;
-  dropBuilt();
+  if (saving) return;                         // looked at again when that's done
+  clearTimeout(soon);
+  soon = 0;
+  const key = choiceKey();
+  if (making ? making.key === key : built?.key === key && (built.sent || built.check)) return;
+  making = null;
+  $("st-progress").hidden = true;
+  if (!stationNotSent()) {
+    say("st-build-status", "");
+    if (stationPending()) dropBuilt();
+    updateButtons();
+    return;
+  }
+  if (wait) soon = setTimeout(make, wait); else make();
+  updateButtons();
 }
 
+// what changes the preview's station happens one at a time, in order
+let stage = Promise.resolve();
+const onStage = (fn) => { const p = stage.then(fn); stage = p.catch(() => {}); return p; };
+
 /** Puts the built (or opened) file aside: its ticked rows come off, and the preview goes back to the clock's station. */
-async function dropBuilt() {
+function dropBuilt() {
   const was = built;
   built = null;
   $("st-result").hidden = true;
-  say("st-push-status", "");
   updateButtons();
-  if (!was.sent) {
+  return onStage(async () => {
+    if (was?.sent) return;
     for (const k of WITH) if (withRows[k]?.on) await setWith(k, false);
     if (built) return;                       // another came meanwhile
     following = "";
@@ -1847,9 +2014,8 @@ async function dropBuilt() {
       await previewStation(sampleBlob);
       setPreviewName(samplePack);
     }
-    prepareWith();
-  }
-  updateButtons();
+    updateButtons();
+  });
 }
 
 // ---- the map's tooltip -------------------------------------------------------
@@ -1860,11 +2026,14 @@ function tipLines(s, isTide) {
     lines.push([s.kind === "harmonic"
       ? "Harmonic: predicted from NOAA's own constants for this spot."
       : `Subordinate: predicted from ${s.referenceName || s.reference} (${s.reference}) with NOAA's time and height corrections.`, ""]);
-    lines.push([s.id === choice.tide ? "Chosen." : "Click to choose it.", "act"]);
+    if (s.unsupported) lines.push([`Can't be used: ${s.unsupported}.`, "off"]);
+    else lines.push([s.id === choice.tide ? "Chosen." : "Click to choose it.", "act"]);
   } else {
-    if (s.kind === "harmonic") lines.push([`Depths: ${s.bins.map(depthText).join(", ")}.`, ""]);
+    if (s.kind === "harmonic" && s.bins.length) lines.push([`Depths: ${s.bins.map(depthText).join(", ")}.`, ""]);
+    else if (s.kind === "harmonic") lines.push(["Harmonic: predicted from NOAA's own constants for this spot.", ""]);
     else if (s.kind === "subordinate") lines.push([`Subordinate: predicted from ${s.referenceName ?? "another current station"}, with NOAA's time and speed corrections.`, ""]);
     else lines.push(["NOAA lists no constants or reference station for it, so it can't be predicted.", "off"]);
+    if (s.unsupported && s.kind !== "none") lines.push([`Can't be used: ${s.unsupported}.`, "off"]);
     if (!s.unsupported) lines.push([s.id === choice.current ? "Chosen." : "Click to choose it.", "act"]);
   }
   return lines;
@@ -1874,10 +2043,10 @@ function showTip(marker, s, isTide) {
   const tip = $("st-tip");
   const fill = () => tip.replaceChildren(...tipLines(s, isTide).map(([t, cls]) => el("span", { class: cls }, t)));
   fill();
-  // a subordinate current's reference: one small request, the first time
+  // a subordinate current's reference, when the lists are NOAA's own: one small request, the first time
   if (!isTide && s.kind === "subordinate" && s.referenceName === undefined) {
     s.referenceName = null;
-    noaa.currentOffsets(s.id, s.bins[0].bin).then(async (o) => {
+    noaa.currentOffsets(s.id, (s.bins[0] ?? s.badBins[0]).bin).then(async (o) => {
       const ref = (await noaa.currentListing()).find((x) => x.id === o.refStationId);
       s.referenceName = ref ? `${ref.name} (${ref.id})` : o.refStationId || null;
       if (!tip.hidden && tip.dataset.id === s.id) fill();
@@ -1934,7 +2103,7 @@ function drawMap() {
     n.setAttribute("tabindex", "0");
     n.setAttribute("role", "button");
     n.dataset.id = s.id;
-    n.setAttribute("aria-label", `${isTide ? "Tide" : "Current"}: ${s.name}, ${s.miles} miles${s.unsupported ? ", no predictions for it" : s.id === (isTide ? choice.tide : choice.current) ? ", chosen" : ""}`);
+    n.setAttribute("aria-label", `${isTide ? "Tide" : "Current"}: ${s.name}, ${s.miles} miles${s.unsupported ? `, can't be used: ${s.unsupported}` : s.id === (isTide ? choice.tide : choice.current) ? ", chosen" : ""}`);
     n.addEventListener("pointerenter", () => showTip(n, s, isTide));
     n.addEventListener("pointerleave", hideTip);
     n.addEventListener("focus", () => showTip(n, s, isTide));
@@ -1946,7 +2115,7 @@ function drawMap() {
   for (const s of found.tide) {
     const [x, y] = xy(s);
     const sel = s.id === choice.tide;
-    marker(node("circle", { class: `t${sel ? " sel" : ""}`, cx: x, cy: y, r: (sel ? 8 : 6) * px }), s, true, chooseTide);
+    marker(node("circle", { class: `t${sel ? " sel" : ""}${s.unsupported ? " off" : ""}`, cx: x, cy: y, r: (sel ? 8 : 6) * px }), s, true, chooseTide);
   }
   for (const s of shown) {
     const [x, y] = xy(s);
@@ -2029,53 +2198,72 @@ let dragFrom = null, dragMoved = false;
   svg.addEventListener("pointercancel", (e) => end(e, true));
 }
 
-/** Builds the chosen station's file and checks it against NOAA; true when it passed. */
-let making = false;
+class Stopped extends Error {}
+let making = null;           // the build going on: {key, slow}; another choice, or Cancel, puts null or another here
+
+/**
+ * Builds the chosen stations' file and puts it on the preview. From this site's data that takes a moment and
+ * the check is already made; for what NOAA has to answer it takes longer, says how far it is, and can be stopped.
+ */
 async function make() {
+  clearTimeout(soon);
+  soon = 0;
+  if (!choice.tide) return;
   const first = Math.min(new Date().getUTCFullYear(), LAST_YEAR), last = LAST_YEAR;
-  const { offset, factor } = spot(), key = choiceKey();
-  if (Math.abs(offset) > 720 || factor < 0.1 || factor > 5) {
-    say("st-push-status", "Adjust for your exact spot: the shift is at most 720 minutes either way, and the factor 0.1 to 5.", "bad", true);
-    return false;
-  }
-  making = true;
-  updateButtons();
-  $("st-progress").hidden = false;
+  const { offset, factor } = spot(), key = choiceKey(), job = { key, slow: false };
+  const go = () => { if (making !== job) throw new Stopped(); };
+  const progress = (m) => { go(); if (job.slow) say("st-build-status", `${m}…`); job.m = m; };
+  let done;
+  job.done = new Promise((ok) => { done = ok; });
+  making = job;
+  say("st-build-status", "");
   $("st-result").hidden = true;
+  updateButtons();
+  const slow = setTimeout(() => {
+    if (making !== job) return;
+    job.slow = true;
+    $("st-progress").hidden = false;
+    if (job.m) say("st-build-status", `${job.m}…`);
+    updateButtons();
+  }, 700);
   try {
-    const out = await build(noaa, {
-      tide: choice.tide, current: theCurrent(), bin: theCurrent() ? choice.bin : null, first, last,
-      siteOffsetMin: offset, siteFactor: factor,
-      progress: (m) => say("st-push-status", `${m}…`),
-    });
-    if (key !== choiceKey()) { say("st-push-status", "The choice changed while that was being built, so it was put aside. Build the new one.", "bad"); return false; }
-    await useFile(out.blob, key);
-    return built?.key === key && !!built.check?.passed;
+    if (Math.abs(offset) > 720 || factor < 0.1 || factor > 5) {
+      throw new Error("Adjust for your exact spot: the shift is at most 720 minutes either way, and the factor 0.1 to 5.");
+    }
+    const cur = theCurrent(), bin = cur ? choice.bin : null;
+    await noaa.need(choice.tide, cur);
+    go();
+    const out = await build(noaa, { tide: choice.tide, current: cur, bin, first, last, siteOffsetMin: offset, siteFactor: factor, progress });
+    go();
+    await useFile(out.blob, key, { go, progress });
   } catch (err) {
-    say("st-push-status", err.message, "bad");
-    return false;
+    if (err instanceof Stopped || making !== job) return;
+    if (stationPending() && built.key !== key) await dropBuilt();
+    say("st-build-status", err.message, "bad");
   } finally {
-    making = false;
-    $("st-progress").hidden = true;
+    clearTimeout(slow);
+    if (making === job || !making) $("st-progress").hidden = true;
+    if (making === job) making = null;
+    done();
     updateButtons();
   }
 }
-$("st-build").addEventListener("click", async () => {
-  const send = !!clock;                // the button said "Build and send"
-  if (await make() && send && clock) await sendBuilt();
-  keepFocus();
+$("st-again").addEventListener("click", () => {
+  if (!making) { make(); return; }
+  making = null;
+  $("st-progress").hidden = true;
+  if (stationPending() && !built.check) built.check = { passed: false, error: "The check was stopped, so this station won't be sent." };
+  if (built?.check?.error) showCheck();
+  say("st-build-status", "Stopped. The station isn't checked, so Save leaves it out.");
+  updateButtons();
 });
-
-/** A button that was pressed and is now gone or off: the focus goes to the station's row, not to the top of the page. */
-function keepFocus() {
-  if (document.activeElement === document.body && choice.tide && !isFolded("station")) $("tide-open").focus({ preventScroll: true });
-}
 
 $("st-file").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
   if (f.size > 16384) { say("st-status", "That file is too big to be a station file.", "bad"); return; }
+  const job = { key: "", slow: true, done: Promise.resolve() };
   try {
     $("st-progress").hidden = false;
     const blob = new Uint8Array(await f.arrayBuffer());
@@ -2087,12 +2275,19 @@ $("st-file").addEventListener("change", async (e) => {
     $("st-offset").value = String(i.site.offset_min);
     $("st-factor").value = String(i.site.height_factor);
     open.tide = open.cur = false;
+    clearTimeout(soon);
+    soon = 0;
+    making = job;
+    job.key = choiceKey();
     drawStations();
-    await useFile(blob, choiceKey());
+    const go = () => { if (making !== job) throw new Stopped(); };
+    await useFile(blob, job.key, { go, opened: true, progress: (m) => { go(); say("st-build-status", `${m}…`); } });
   } catch (err) {
-    say("st-status", err.message, "bad");
+    if (!(err instanceof Stopped)) say("st-status", err.message, "bad");
   } finally {
-    $("st-progress").hidden = true;
+    if (making === job) making = null;
+    if (!making) $("st-progress").hidden = true;
+    updateButtons();
   }
 });
 
@@ -2119,9 +2314,10 @@ function predictedRange(blob, inf) {
 let withRows = {};
 const WITH = ["range", "place", "zone"];
 
-/** The tide station's place and standard time from NOAA's list, or null if NOAA can't be reached. */
+/** The tide station's place and standard time from the station list, or null if it can't be had. */
 async function stationMeta(id) {
   try {
+    await noaa.need(id);
     const s = (await noaa.tideListing()).find((x) => x.id === id);
     return s ? { lat: +s.lat, lon: +s.lng, std: s.timezonecorr == null ? null : +s.timezonecorr } : null;
   } catch {
@@ -2159,7 +2355,7 @@ async function setWith(key, on) {
 }
 
 /** Ticks that haven't gone to a clock, as a change. */
-const tickedChange = () => (stationPending() ? withChange() : {});
+const tickedChange = () => (stationPending() ? withChange() : owed);
 
 /** After the settings on the page were replaced: the ticked rows go on again, or come off if they went to the clock. */
 async function retick() {
@@ -2189,12 +2385,12 @@ function withChange() {
 // what the person ticked or unticked, for this tide station
 let want = {}, wantFor = null;
 
-/** The rows that don't need the file: the tide station's position, and this computer's time zone. */
+/** The tide station's position, and this computer's time zone. */
 async function placeRows(id, name) {
   const meta = await stationMeta(id);
   const at = meta ? { change: { lat: meta.lat.toFixed(3), lon: meta.lon.toFixed(3) },
     text: `Location: ${meta.lat.toFixed(3)}, ${meta.lon.toFixed(3)}, the tide station's, for sunrise, sunset and the moon` }
-    : { change: null, text: "Location: NOAA's station list couldn't be reached, so the tide station's position isn't known. Set it under Display → More settings → Location." };
+    : { change: null, text: "Location: the station list couldn't be reached, so the tide station's position isn't known. Set it under Display → More settings → Location." };
   const offer = offerZone(Intl.DateTimeFormat().resolvedOptions().timeZone, meta ? { name, std: meta.std } : null);
   const zone = offer.zone ? { change: { zone: offer.zone.id }, text: `Time zone: ${offer.zone.name} (${offer.zone.id}), this computer's`, tick: offer.tick }
     : { change: null, text: "Time zone: none to offer" };
@@ -2203,7 +2399,7 @@ async function placeRows(id, name) {
 /** Ticked unless the person said otherwise, or set it by hand before (and it isn't sent): that isn't replaced unasked. */
 function ticked(k) {
   const row = withRows[k];
-  if (!row.change && !row.later) return false;
+  if (!row.change) return false;
   const keys = k === "range" ? ["min_ft", "max_ft"] : Object.keys(row.change);
   return want[k] ?? (row.tick !== false && !keys.some((x) => chosen.has(x)));
 }
@@ -2211,7 +2407,7 @@ function showRows(note) {
   for (const k of WITH) {
     const row = withRows[k];
     row.on = false;
-    $(`st-with-${k}`).disabled = !row.change && !row.later;
+    $(`st-with-${k}`).disabled = !row.change;
     $(`st-with-${k}`).checked = ticked(k);
     $(`st-with-${k}-t`).textContent = row.text;
   }
@@ -2219,22 +2415,9 @@ function showRows(note) {
   $("st-with-note").hidden = !note;
 }
 
-/** Before the file is built: what will go with the station, to tick or untick first. */
-let preparing = 0;
-async function prepareWith() {
-  const id = choice.tide, token = ++preparing;
-  if (id !== wantFor) { want = {}; wantFor = id; }
-  if (!id || built || !listsLoaded) return;
-  const rows = await placeRows(id, tideOf(id)?.name ?? "The station");
-  if (token !== preparing || built || choice.tide !== id) return;
-  withRows = { range: { change: null, later: true, text: "Graph height range: from its predicted tides" }, place: rows.place, zone: rows.zone };
-  showRows(rows.note);
-}
-
 /** What goes with a station file: the graph's height range from its predicted tides, its position and the time zone. */
 async function offerWith(blob, inf) {
   if (inf.tide.id !== wantFor) { want = {}; wantFor = inf.tide.id; }
-  preparing++;
   for (const k of WITH) if (withRows[k]?.on) await setWith(k, false);
   const r = predictedRange(blob, inf);
   let range = { change: null, text: "Graph height range: couldn't be worked out from this file" };
@@ -2259,30 +2442,37 @@ for (const k of WITH) {
   });
 }
 
-/** Shows a station file, puts it on the preview, and checks it against NOAA. key: the choice it was built for. */
-async function useFile(blob, key) {
+/**
+ * Puts a station file on the preview, with what goes with it, and says how it compares with NOAA: every station
+ * here was checked when this site's data was made. A file that isn't exactly what that data gives is checked now.
+ * key: the choice it's for. go() throws once it's no longer wanted.
+ */
+async function useFile(blob, key, { go, progress, opened = false }) {
   const inf = packInfo(blob);
   if (!inf.crc_ok) throw new Error("This station file is damaged (its checksum doesn't match).");
-  const mine = built = { blob, info: inf, check: null, key, sent: false };
-  previewPack = { blob, info: inf };
-  await previewStation(blob);
-  await offerWith(blob, inf);
-  if (built !== mine) return;
-  showPending();
+  const mine = { blob, info: inf, check: null, key, sent: false, opened, tried: false };
+  await onStage(async () => {
+    go();
+    built = mine;
+    previewPack = { blob, info: inf };
+    await previewStation(blob);
+    await offerWith(blob, inf);
+    if (built === mine) showPending();
+  });
+  go();
   showSummary();
   $("st-result").hidden = false;
-  say("st-push-status", "");
   updateButtons();
   let check;
   try {
-    check = await validate(noaa, core, blob, { progress: (m) => { if (built === mine) say("st-push-status", `${m}…`); } });
-    if (built === mine) say("st-push-status", "");
+    check = await noaa.checkOf(blob) ?? await validate(noaa, core, blob, { progress });
   } catch (err) {
-    check = { passed: false, error: err.message };
-    if (built === mine) say("st-push-status", err.message, "bad");
+    if (err instanceof Stopped) throw err;
+    check = { passed: false, error: `It couldn't be compared with NOAA's predictions, so it won't be sent: ${err.message}` };
   }
-  if (built !== mine) return;                // another choice was made meanwhile
-  built.check = check;
+  go();
+  mine.check = check;
+  say("st-build-status", "");
   showCheck();
   updateButtons();
 }
@@ -2299,8 +2489,11 @@ function showSummary() {
   if (i.site.offset_min || i.site.height_factor !== 1) rows.push(["Your spot", `${i.site.offset_min} min, heights × ${i.site.height_factor}`]);
   kv.replaceChildren(...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
   $("st-table").replaceChildren();
-  say("st-verdict", "Checking against NOAA's predictions…");
+  say("st-verdict", "Comparing with NOAA's predictions…");
 }
+
+/** "2026-12-19" as "December 19, 2026". */
+const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 function showCheck() {
   const c = built.check;
@@ -2317,72 +2510,34 @@ function showCheck() {
     if (c.current.six_minute) rows.push(tr("Current every 6 minutes", `typically ${c.current.rms_kn} kn off`, "under 0.1 kn"));
     else {
       rows.push(tr("Strongest flood and ebb: speed", `${c.current.maxima} matched, typically ${c.current.max_speed_rms_kn} kn off`, "under 0.1 kn"));
-      rows.push(tr("Strongest flood and ebb: time", `typically ${c.current.max_time_rms_min} min off`, "under 10 min"));
+      rows.push(tr("Strongest flood and ebb: time", `typically ${c.current.max_time_rms_min} min off`, built.info.current.kind === "subordinate" ? "under 10 min" : ""));
     }
     rows.push(tr("Slack water", `${c.current.slacks} matched, within ${c.current.slack_max_min} min`, "under 5 min"));
   }
   t.replaceChildren(...rows);
   const months = c.months.filter((m) => !c.skipped.some((s) => s.startsWith(m))).join(", ");
-  if (c.passed) say("st-verdict", `Matches NOAA's own predictions (${months})${built.info.site.offset_min || built.info.site.height_factor !== 1 ? ", before your own adjustment" : ""}.`, "good");
-  else say("st-verdict", `Doesn't match NOAA's predictions closely enough${c.skipped.length ? ` (${c.skipped.join("; ")})` : ""}, so it won't be sent to the clock.`, "bad");
+  // said as it was: checked when this site's data was made, or just now
+  const when = c.made ? `, as checked on ${c.made.map(longDate).join(" and ")}` : "";
+  if (c.passed) say("st-verdict", `Matches NOAA's own predictions (${months})${when}${built.info.site.offset_min || built.info.site.height_factor !== 1 ? ", before your own adjustment" : ""}.`, "good");
+  else say("st-verdict", `Doesn't match NOAA's predictions closely enough${when}${c.skipped.length ? ` (${c.skipped.join("; ")})` : ""}, so it won't be sent to the clock. Pick another station; your other changes can still be saved.`, "bad");
 }
 
 $("st-download").addEventListener("click", async () => {
-  if (!built) await make();
-  if (!built) return;
-  const i = built.info;
+  let file = built?.key === choiceKey() ? built : null;
+  if (!file) {                               // the clock's own station: built for the file alone, nothing else changes
+    const { offset, factor } = spot(), cur = theCurrent();
+    try {
+      await noaa.need(choice.tide, cur);
+      file = await build(noaa, { tide: choice.tide, current: cur, bin: cur ? choice.bin : null, first: new Date().getUTCFullYear(), last: LAST_YEAR,
+        siteOffsetMin: offset, siteFactor: factor });
+    } catch (err) { say("st-build-status", err.message, "bad"); return; }
+  }
+  const i = file.info;
   const name = `${i.tide.id}${i.current ? `-${i.current.id}-${i.current.bin}` : ""}.tpk`;
-  const a = el("a", { href: URL.createObjectURL(new Blob([built.blob], { type: "application/octet-stream" })), download: name });
+  const a = el("a", { href: URL.createObjectURL(new Blob([file.blob], { type: "application/octet-stream" })), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 });
-
-let sending = null;          // the file on its way to the clock
-$("st-push").addEventListener("click", async () => { await sendBuilt(); keepFocus(); });
-async function sendBuilt() {
-  const mine = built, bar = $("st-push-progress");
-  if (!mine || !clock || sending) return;
-  sending = mine;
-  bar.hidden = false;
-  bar.value = 0;
-  updateButtons();
-  say("st-push-status", "Sending…");
-  busy++;
-  try {
-    await clock.push(mine.blob, crc32(mine.blob), (p) => { bar.value = p; });
-    mine.sent = true;
-  } catch (err) {
-    say("st-push-status", `Not sent: ${err.message}. The clock kept its old station.`, "bad");
-  }
-  // then the ticked rows that go with it, in one step
-  const change = mine.sent ? withChange() : {};
-  try {
-    if (Object.keys(change).length) {
-      await sim.set(change).catch(() => {});
-      fillForm(await sim.get());
-      await clock.set(change);
-      Object.assign(onClock, change);
-      const what = WITH.filter((k) => withRows[k]?.on).map((k) => ({ range: "height range", place: "location", zone: "time zone" }[k]));
-      say("st-push-status", `The clock has the new station and is using it now, with its ${what.join(", ").replace(/, ([^,]*)$/, " and $1")}. `
-        + "Save on the clock (in the bar) to keep those settings after it restarts.", "good");
-    } else if (mine.sent) {
-      say("st-push-status", "The clock has the new station and is using it now.", "good");
-    }
-  } catch (err) {
-    say("st-push-status", `The clock has the new station, but refused the settings that go with it: ${err.message}.`, "bad");
-  } finally {
-    if (mine.sent) {
-      linkDone();
-      following = "";
-    }
-    sending = null;
-    bar.hidden = true;
-    busy--;
-    await refreshUsb();
-    choiceChanged();
-    settleFold("station");
-  }
-}
 
 // ---- folding the finished sections, and the navigator ------------------------------------
 
@@ -2392,7 +2547,7 @@ const asked = new Set();     // opened by the person: it stays open until they c
 /** Nothing left to do in it, and nothing going on in it. */
 function finished(id) {
   if (id === "connect") return phone || (!!clock && !updating && $("fw-update").hidden && $("legacy").hidden);
-  if (making || sending) return false;
+  if (making || saving) return false;
   return clock ? !!lastInfo && !lastInfo.builtIn && !stationNotSent() : phone && !!built?.check?.passed;
 }
 const isFolded = (id) => $(`${id}-body`).hidden;
@@ -2445,7 +2600,7 @@ function drawFolds() {
   const state = {
     connect: clock ? ["on", `Connected, firmware ${clock.fwVersion}`] : stale ? ["amber", "Update needed"] : updating ? ["amber", "Updating"]
       : phone ? ["", "Connect it from a computer"] : ["", "Not connected"],
-    station: stationNotSent() ? ["amber", `${names || "A station file"}, ${phone ? "goes with the link" : "not sent yet"}`]
+    station: stationNotSent() ? ["amber", `${names || "A station file"}, ${phone ? "goes with the link" : clock ? "not saved yet" : "not sent yet"}`]
       : clock && lastInfo ? (lastInfo.builtIn ? ["", "Roche Harbor (default)"] : ["on", names || clockStation]) : ["", "None chosen yet"],
   };
   for (const id of FOLDS) {
@@ -2532,7 +2687,7 @@ async function start() {
       // a phone: say it in two lines, the reasons folded away
       const why = el("details", {}, el("summary", {}, "Why"), el("p", {}, verdict.text));
       $("browser-banner").replaceChildren(el("p", { class: "bb-title" }, "Phones can't connect to the clock."),
-        el("p", {}, "Choose here, then copy the link for your computer: it carries your settings and stations, but not your exact location. Open it there in Chrome or Edge, connect the clock, and send and save."), why);
+        el("p", {}, "Choose here, then copy the link for your computer: it carries your settings and stations, but not your exact location. Open it there in Chrome or Edge, connect the clock, and press Save."), why);
     }
     $("usb-none").hidden = false;
     $("usb-yes").hidden = true;
@@ -2540,8 +2695,6 @@ async function start() {
     $("cb-copy").hidden = false;
     copyLabel = verdict?.computer ? "Copy link for Chrome or Edge" : "Copy link for my computer";
     $("cb-copy").textContent = copyLabel;
-    $("cfg-budget").disabled = true;                // it isn't in the link: it belongs to the board in front of you
-    $("cfg-budget-note").textContent += " Set it on the computer the clock is plugged into.";
   } else {
     navigator.serial.addEventListener("disconnect", (e) => {
       if (transport && e.target === transport.port) disconnect("The clock was unplugged.");

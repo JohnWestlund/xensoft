@@ -20,7 +20,7 @@
 // and its home page's hero screenshot get an angled "Coming soon" band (data-soon on the card and on <body>). `unreleased`
 // (deploy.sh) is a separate list: a site leaves it before App Review, while the app stays "released": false
 // until it should show on the main page. "unlisted": true is for a site that is live but shown nowhere else (a
-// tool for a few people, such as tideclock): no main-page card, and no line in any footer's app list.
+// tool for a few people): no main-page card, and no line in any footer's app list.
 // "footerLinks": [{ "href": "/about/", "label": "About and credits" }] (optional) adds links to that app's own footer
 // column, after Home, Support and Privacy policy, on its pages only.
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Support · Tide Clock</title>
-  <meta name="description" content="Help with the tide clock setup page: connecting the clock over USB, choosing tide and current stations, station files that don't pass the check, settings that don't stick, and firmware updates.">
+  <meta name="description" content="Help with the tide clock setup page: connecting the clock over USB, choosing tide and current stations, stations that can't be used, settings that don't stick, and firmware updates.">
   <link rel="canonical" href="https://tideclock.xensoft.com/support/">
   <meta name="theme-color" content="#3a2213">
   <link rel="icon" type="image/png" href="/img/favicon.png">
@@ -31,7 +31,7 @@
 
   <main id="main" class="doc">
     <h1>Support</h1>
-    <p class="lede">The clock won't connect, a station file won't pass its check, or a setting doesn't stick? Start here.</p>
+    <p class="lede">The clock won't connect, a station can't be used, or a setting doesn't stick? Start here.</p>
 
     <div class="card contact">
       <p><strong>Email me.</strong> Include your computer and browser (for example "Windows 11, Chrome"), the stations you chose, and what the page said. I usually reply within a few days.</p>
@@ -41,7 +41,7 @@
     <h2>Connecting</h2>
     <details class="faq">
       <summary>What do I need?</summary>
-      <div><p>A NautiKron Tidal Clock running John Westlund's replacement firmware (<a href="/#firmware">how to install it</a>), a USB data cable, and Google Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Those are the browsers that can talk to USB serial devices. Firefox, Safari, Brave and every browser on an iPhone, iPad or Android device can't, and the page says so at the top when you open it in one. In any browser you can still find stations, build and check a station file, download it, and preview the display.</p></div>
+      <div><p>A NautiKron tide clock running John Westlund's replacement firmware (<a href="/#firmware">how to install it</a>), a USB data cable, and Google Chrome or Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Those are the browsers that can talk to USB serial devices. Firefox, Safari, Brave and every browser on an iPhone, iPad or Android device can't, and the page says so at the top when you open it in one. In any browser you can still find stations, preview the display with them, and download a station file.</p></div>
     </details>
     <details class="faq">
       <summary>The clock isn't in the list when I press Connect.</summary>
@@ -69,16 +69,24 @@
       <summary>Which stations should I choose?</summary>
       <div>
         <p>The tide station nearest where you watch the water. A search picks the nearest one, and the arrow beside it opens the others. If you want the current too, tick <strong>Show the current too</strong> and choose the current station in the same channel. The map shows where each one is.</p>
-        <p>"Harmonic" stations have their own constants. "Subordinate" ones are predicted from a nearby harmonic station with NOAA's time and height corrections, and both kinds work. The same goes for current stations. Current stations often have several depths (bins); the one nearest the surface is usually what you see from shore. A grey marker on the map is a current station NOAA lists without constants or a reference station, so nothing can predict it.</p>
+        <p>"Harmonic" stations have their own constants. "Subordinate" ones are predicted from a nearby harmonic station with NOAA's time and height corrections, and both kinds work. The same goes for current stations. Current stations often have several depths (bins); the one nearest the surface is usually what you see from shore. A grey marker on the map is a station that can't be used; point at it, or tap it, to see why.</p>
       </div>
     </details>
     <details class="faq">
-      <summary>What does "Build and check" do?</summary>
-      <div><p>It reads the stations' constants from NOAA, builds the station file the clock predicts from, then runs the clock's own code on it for a few months and compares the highs, lows, heights, currents and slack water with NOAA's own predictions. Only a file that matches closely can be sent to the clock.</p></div>
+      <summary>How do I put a station on the clock?</summary>
+      <div><p>Choose it and press <strong>Save on the clock</strong>. The preview shows it straight away, but the clock keeps its old station until you save. If the cable comes out while the station is being sent, the clock still has its old one: connect it and save again.</p></div>
     </details>
     <details class="faq">
-      <summary>The check failed. What now?</summary>
-      <div><p>Try the next-nearest station. A few NOAA stations publish constants that don't reproduce their own predictions, and some subordinate stations use corrections the clock doesn't support. If NOAA was unreachable, try again later. If a station you need won't pass, email me with its ID and the table the page showed.</p></div>
+      <summary>Why can't I use a station?</summary>
+      <div>
+        <p>Every station was checked by running the clock's own code for three months of 2026 and comparing it with NOAA's predictions. The page doesn't offer a station when:</p>
+        <ul>
+          <li>a high, low or slack came out 5 minutes or more from NOAA's time, or some weren't the same ones as NOAA's. This is most common where the tide is small, such as the Gulf coast and Puerto Rico, because the water is nearly level around the turn;</li>
+          <li>NOAA predicts or corrects it in a way the clock doesn't support;</li>
+          <li>NOAA publishes no predictions or constants for it.</li>
+        </ul>
+        <p>Point at its grey marker on the map, or tap it, to see which. Try the next-nearest station, or email me the ID of the one you need.</p>
+      </div>
     </details>
     <details class="faq">
       <summary>How many years does a station file cover?</summary>
@@ -86,21 +94,21 @@
     </details>
     <details class="faq">
       <summary>How do I go back to Roche Harbor?</summary>
-      <div><p>Roche Harbor is this firmware's default, used until you send another station. To return to it, search for <strong>Roche Harbor</strong> under <span class="path">Stations</span>, then build and send it like any other station. Leave the current off, or pick one if you want it.</p></div>
+      <div><p>Roche Harbor is this firmware's default, used until you send another station. To return to it, search for <strong>Roche Harbor</strong> under <span class="path">Stations</span>, choose it, and press <strong>Save on the clock</strong>. Leave the current off, or pick one if you want it.</p></div>
     </details>
 
     <h2>Settings</h2>
     <details class="faq">
       <summary>My changes were gone after the clock restarted.</summary>
-      <div><p>Changes show on the clock at once but are kept only after you press <strong>Save on the clock</strong>. The bar at the top of the page (at the bottom on a phone) counts what isn't saved until you do, and <strong>Undo</strong> goes back to what was saved. Changes made with the clock's own button are saved by the clock itself.</p></div>
+      <div><p>Settings show on the clock at once but are kept only after you press <strong>Save on the clock</strong>. The bar at the top of the page (at the bottom on a phone) counts what isn't saved until you do, and <strong>Undo</strong> goes back to what was saved. Changes made with the clock's own button are saved by the clock itself.</p></div>
     </details>
     <details class="faq">
       <summary>How bright can it go, and how much power does it draw?</summary>
-      <div><p>The preview shows an estimate of the LEDs' current for the frame on screen. At full brightness a bright screen can draw several watts, more than some USB ports give. The firmware always keeps the LEDs under a fixed limit of about 1 A by dimming any frame that would draw more, and <strong>Brightness</strong> sets how bright the panel is below that. It starts at 15 %, where every screen is estimated at about 0.6 A or less. To hold the LEDs lower still, set <span class="path">Advanced → LED current budget</span>.</p></div>
+      <div><p>The preview shows about how much the whole clock draws for the picture on screen, worked out from measurements of one clock. It should draw about 2.5 W or less at the 15 % it starts with, and about 3.7 W at most. The firmware holds it there by dimming any frame that would draw more, and <strong>Brightness</strong> sets how bright the panel is below that.</p></div>
     </details>
     <details class="faq">
       <summary>Why does the preview look different from my clock?</summary>
-      <div><p>The preview runs the clock's own code with the settings on this page, so the picture is the same, but a screen can't show LEDs the way they look in a room. With a clock connected, the preview uses that clock's stations; without one, a sample (Roche Harbor with Spieden Channel's current) or the station you last built or opened. If you've picked another date, the preview shows that day while the clock stays on today.</p></div>
+      <div><p>The preview runs the clock's own code with the settings on this page, so the picture is the same, but a screen can't show LEDs the way they look in a room. With a clock connected, the preview uses that clock's stations; without one, a sample (Roche Harbor with Spieden Channel's current) or the station you last chose or opened. If you've picked another date, the preview shows that day while the clock stays on today.</p></div>
     </details>
 
     <h2>Firmware</h2>
@@ -117,12 +125,12 @@
       <div><p>It's waiting in its bootloader for firmware, which is what the original firmware does after it's asked to restart into the bootloader. Nothing is broken: copy the <span class="path">.uf2</span> from the <a href="/#firmware">home page</a> onto the drive (<span class="path">XIAO-SENSE</span> or <span class="path">Arduino</span>), and the clock restarts with it.</p></div>
     </details>
     <details class="faq">
-      <summary>Is this page made by NautiKron?</summary>
-      <div><p>No. It's made by John Westlund for his replacement firmware, and isn't made by, endorsed by or affiliated with NautiKron. Who made what, and the open-source libraries in the firmware with their licences, are on <a href="/about/">About and credits</a>.</p></div>
+      <summary>Is this page made by the clock's maker?</summary>
+      <div><p>No. It's made by John Westlund for his replacement firmware, and isn't made by, endorsed by or affiliated with Digital Horology, which makes the NautiKron. Who made what, and the open-source libraries in the firmware with their licences, are on <a href="/about/">About and credits</a>.</p></div>
     </details>
     <details class="faq">
       <summary>Does the page collect any data?</summary>
-      <div><p>No. It has no accounts, ads, analytics or tracking. To find stations and check files, your browser talks to NOAA directly. See the <a href="/privacy/">privacy policy</a> for details.</p></div>
+      <div><p>No. It has no accounts, ads, analytics or tracking. Station data comes with this site; your browser asks NOAA directly only for what this site doesn't have. See the <a href="/privacy/">privacy policy</a> for details.</p></div>
     </details>
   </main>
 
@@ -142,6 +150,7 @@
           <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
           <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
           <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+          <li><a href="https://tideclock.xensoft.com/" aria-current="true">Tide Clock</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Tide Clock site">

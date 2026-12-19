@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy Policy · Tide Clock</title>
-  <meta name="description" content="The tide clock setup page collects no data. It runs in your browser, sends nothing to us, and talks only to NOAA, for station data, and to the clock you choose.">
+  <meta name="description" content="The tide clock setup page collects no data. It runs in your browser, sends nothing to us, and talks to the clock you choose. It asks NOAA for station data only when this site doesn't have it.">
   <link rel="canonical" href="https://tideclock.xensoft.com/privacy/">
   <meta name="theme-color" content="#3a2213">
   <link rel="icon" type="image/png" href="/img/favicon.png">
@@ -31,13 +31,13 @@
 
   <main id="main" class="doc">
     <h1>Privacy Policy</h1>
-    <p class="meta">Tide clock setup page · Effective December 18, 2026</p>
+    <p class="meta">Tide clock setup page · Effective December 19, 2026</p>
 
     <div class="summary">
       <p><strong>The short version</strong></p>
       <ul>
         <li>The setup page collects no data. There are no accounts, cookies, ads, analytics or tracking. The only thing it keeps in your browser between visits is the station file for a clock you connected, so the next visit is quicker.</li>
-        <li>To find stations and check station files, your browser downloads data from NOAA directly. Your location is never sent: the page sorts NOAA's whole station list in your browser.</li>
+        <li>Station data comes with this site. Your browser asks NOAA directly only when this site doesn't have what's needed. Your location is never sent: the page sorts the whole station list in your browser.</li>
         <li>It talks over USB only to the device you pick in your browser's own dialog, and only to read and change that clock's settings and station.</li>
       </ul>
     </div>
@@ -57,11 +57,17 @@
     <p>The tide clock setup page is made by John Westlund, an independent developer ("we", "us"). Write to <a href="mailto:support@westlund.us">support@westlund.us</a> with any privacy question or request.</p>
 
     <h2 id="browser">2. What stays in your browser</h2>
-    <p>The page runs entirely in your browser. The place you type or share with <strong>Use my location</strong>, the stations you choose, the station files you build or open, and your display settings stay in the page while it's open. There are no cookies. The page saves two things in your browser's own storage: the station file for a clock you connected, which holds NOAA's data for that clock's stations, so it needn't be downloaded again next time; and, until you close the tab, whether you hid the preview. Neither is sent anywhere, and clearing this site's data in your browser removes them. Your browser asks before sharing your location, and the page uses it only to sort the station list. When you choose a station, the page also reads this computer's time zone from your browser, to offer it for the clock; it stays in your browser and is never sent anywhere, apart from to your clock if you keep that setting. A station file you download is saved where you choose. On a phone, <strong>Copy link for my computer</strong> puts the settings and stations you chose into a link, after the # sign, the part a browser doesn't send to any server. It leaves out your location, but anyone you give the link to can see which stations you chose.</p>
+    <p>The page runs entirely in your browser. The place you type or share with <strong>Use my location</strong>, the stations you choose, the station files it makes or you open, and your display settings stay in the page while it's open. There are no cookies. The page saves two things in your browser's own storage: the station file for a clock you connected, which holds NOAA's data for that clock's stations, so it needn't be fetched again next time; and, until you close the tab, whether you hid the preview. Neither is sent anywhere, and clearing this site's data in your browser removes them. Your browser asks before sharing your location, and the page uses it only to sort the station list. When you choose a station, the page also reads this computer's time zone from your browser, to offer it for the clock; it stays in your browser and is never sent anywhere, apart from to your clock if you keep that setting. A station file you download is saved where you choose. On a phone, <strong>Copy link for my computer</strong> puts the settings and stations you chose into a link, after the # sign, the part a browser doesn't send to any server. It leaves out your location, but anyone you give the link to can see which stations you chose.</p>
     <p>The page has no analytics, advertising or tracking code, and loads nothing from other sites. The station map's coastlines are small files on this site, made from OpenStreetMap data (© OpenStreetMap contributors); OpenStreetMap never hears from your browser.</p>
 
     <h2 id="noaa">3. NOAA</h2>
-    <p>Station data comes from the US National Oceanic and Atmospheric Administration (NOAA) at <span class="path">api.tidesandcurrents.noaa.gov</span>. When you search for stations, your browser downloads NOAA's full lists of tide and current stations. When you connect a clock, or build or check a station file, it downloads the constants for those stations and, for the check, NOAA's predictions for a few months. These requests contain station IDs and dates, never your location. Like any web request, they reach NOAA with your IP address and browser details, and NOAA handles them under its <a href="https://www.noaa.gov/protecting-your-privacy">privacy policy</a>. Nothing goes to us.</p>
+    <p>Station data comes from the US National Oceanic and Atmospheric Administration (NOAA) at <span class="path">api.tidesandcurrents.noaa.gov</span>. This site has its own copy of NOAA's station lists and constants, so finding, previewing and saving a station normally sends NOAA nothing. Your browser asks NOAA directly in these cases:</p>
+    <ul>
+      <li>This site's station data can't be loaded, or is missing something. The page then downloads what it needs from NOAA: the station lists, the constants for the stations you choose, and NOAA's predictions for a few months to check them.</li>
+      <li>Your clock, a link or a station file you open names a station this site doesn't have. The page then downloads NOAA's full station list, that station's constants, and the predictions to check it.</li>
+      <li>You open a station file that isn't the same as the one this site would make. The page then downloads NOAA's predictions to check it.</li>
+    </ul>
+    <p>These requests contain station IDs and dates, never your location. Like any web request, they reach NOAA with your IP address and browser details, and NOAA handles them under its <a href="https://www.noaa.gov/protecting-your-privacy">privacy policy</a>. Nothing goes to us.</p>
 
     <h2 id="usb">4. Your clock</h2>
     <p>Your browser shows its own list of USB devices, and the page can use only the one you pick. It reads that clock's settings and which station it uses, and sends it the settings you change and the station files you choose. It sends nothing about the clock anywhere else.</p>
@@ -95,6 +101,7 @@
           <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
           <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
           <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+          <li><a href="https://tideclock.xensoft.com/" aria-current="true">Tide Clock</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Tide Clock site">

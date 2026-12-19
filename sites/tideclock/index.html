@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tide Clock · Replacement firmware for a GPS tide clock</title>
-  <meta name="description" content="Replacement firmware for the NautiKron Tidal Clock: it predicts tides and currents on the clock itself for any NOAA station, through 2099. Download it, and set the clock up over USB from Chrome or Edge.">
+  <meta name="description" content="Replacement firmware for the NautiKron tide clock: it predicts tides and currents on the clock itself for any NOAA station, through 2099. Download it, and set the clock up over USB from Chrome or Edge.">
   <link rel="canonical" href="https://tideclock.xensoft.com/">
   <meta name="theme-color" content="#3a2213">
   <link rel="icon" type="image/png" href="/img/favicon.png">
@@ -88,6 +88,9 @@
     @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } }
 
     .features .card:nth-child(6n+1) { --c: var(--sea); }
+    .get-clock { margin-top: 22px; max-width: 40em; }
+    .get-clock p { margin: 0; }
+    .get-clock .notice { margin-top: 6px; }
     .features .card:nth-child(6n+2) { --c: var(--copper); }
     .features .card:nth-child(6n+3) { --c: var(--high); }
     .features .card:nth-child(6n+4) { --c: var(--low); }
@@ -138,14 +141,22 @@
         <div>
           <p class="cmd" aria-hidden="true"><span class="cwd">~/tides</span> $ <span class="run">cat README</span></p>
           <img class="icon" src="/img/icon-256.png" alt="Tide Clock icon" width="96" height="96">
-          <p class="eyebrow">Firmware for the NautiKron Tidal Clock</p>
+          <p class="eyebrow">Firmware for the NautiKron tide clock</p>
           <h1>Tide Clock</h1>
-          <p class="lede">Replacement firmware that turns the Tidal Clock's 24 × 8 LED panel into a tide and current clock for any NOAA station. It predicts the water on the clock itself, every second, with the time from GPS and no internet, through 2099.</p>
+          <p class="lede">Replacement firmware that turns the NautiKron's 24 × 8 LED panel into a tide and current clock for any NOAA station. It predicts the water on the clock itself, every second, with the time from GPS and no internet, through 2099.</p>
           <!-- BEGIN no-data -->
+          <a class="no-data" href="/privacy/">
+            <span class="no-data-ok" aria-hidden="true">[ OK ]</span>
+            <span class="no-data-text"><strong>Collects no data</strong> <small>No ads, analytics or tracking. Read the privacy policy.</small></span>
+          </a>
           <!-- END no-data -->
           <div class="cta">
             <a class="btn" href="/setup/">Open the setup page</a>
             <a class="btn secondary" href="#firmware">Get the firmware</a>
+          </div>
+          <div class="get-clock" id="get-clock">
+            <p><strong>Don't have the clock yet?</strong> This firmware runs on the NautiKron, a handmade GPS tide clock from Digital Horology. <a href="https://digitalhorology.com/nautikron" rel="noopener">See the clock at digitalhorology.com&nbsp;→</a></p>
+            <p class="notice">Not affiliated with Digital Horology. Installing this firmware replaces the original.</p>
           </div>
           <div class="browser-banner" id="browser-banner" role="alert" hidden></div>
           <ul class="stats" aria-label="At a glance">
@@ -156,7 +167,7 @@
         </div>
         <figure class="dev" id="dev">
         <button type="button" class="hang" id="dev-button" hidden title="Press for the next screen; hold 1 second for the menu" aria-label="Clock button: press for the next screen, hold 1 second for the menu"><span class="slot"><span class="tab"></span></span><span class="tag"><span>Clock button</span><i> · </i><span>tap / hold 1 s</span></span></button>
-        <img class="panel" id="dev-still" src="/img/panel.webp" alt="The clock's copper front with the hours etched along the top. Below, blue LED bars show today's tide hour by hour, with green highs, orange lows, violet slack water, and the sun and moon along the top row." width="1200" height="492">
+        <img class="panel" id="dev-still" src="/img/panel.webp" alt="The clock's brass front with the hours etched along the top. Below, blue LED bars show today's tide hour by hour, with green highs, orange lows, violet slack water, and the sun and moon along the top row." width="1200" height="492">
           <figcaption>
             <div class="controls" id="dev-controls" hidden>
               <span class="seg" id="dev-screens" role="group" aria-label="Screen">
@@ -197,7 +208,7 @@
           </article>
           <article class="card">
             <h3>Any station, any year to 2099</h3>
-            <p>Any NOAA tide station and any NOAA current station, each either harmonic (its own constants) or subordinate (predicted from a nearby station with NOAA's corrections). The setup page builds the station file in your browser and checks it against NOAA's own predictions before it goes on the clock.</p>
+            <p>Most of NOAA's tide and current stations, each either harmonic (its own constants) or subordinate (predicted from a nearby station with NOAA's corrections). Every station has been checked: the clock's own code predicted it and the result was compared with NOAA's predictions, and one that doesn't match isn't offered.</p>
           </article>
           <article class="card">
             <h3>Time from the sky</h3>
@@ -211,7 +222,7 @@
       <div class="wrap">
         <p class="eyebrow">Setup page</p>
         <h2>Stations and settings, over USB</h2>
-        <p class="lede">The <a href="/setup/">setup page</a> finds the NOAA stations near you, builds and checks a station file, shows the clock's own display with your settings, and sends it all to the clock over a USB cable. It works in Google Chrome and Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Phones, tablets, Firefox and Safari can do everything except talk to the clock.</p>
+        <p class="lede">The <a href="/setup/">setup page</a> finds the NOAA stations near you, shows the clock's own display with your stations and settings, and saves them on the clock over a USB cable. It works in Google Chrome and Microsoft Edge on a Windows, Mac, Linux or ChromeOS computer. Phones, tablets, Firefox and Safari can do everything except talk to the clock.</p>
         <div class="cta">
           <a class="btn" href="/setup/">Open the setup page</a>
         </div>
@@ -233,7 +244,7 @@
               <dt>SHA-256</dt><dd class="sha">ef9f4a492b3595701cfd1716da2ff24a9509afe4aeb8c34efaddfd61bbcc6c49</dd>
             </dl>
             <a class="btn" href="/firmware/tide-clock-1.8-4551a4d.uf2" download>Download the firmware</a>
-            <p class="notice" style="margin-top:14px">The clock shows its version in its menu, under <span class="path">INFO</span>. The firmware is made by John Westlund and isn't made by, endorsed by or affiliated with NautiKron. This site doesn't offer NautiKron's original firmware.</p>
+            <p class="notice" style="margin-top:14px">The clock shows its version in its menu, under <span class="path">INFO</span>. The firmware is made by John Westlund and isn't made by, endorsed by or affiliated with Digital Horology, which makes the NautiKron. This site doesn't offer the clock's original firmware.</p>
             <p class="notice">It links two open-source libraries under the GNU LGPL, Adafruit NeoPixel and Seeed's Arduino core: their licences, and a bundle to relink the firmware with changed versions of them, are on <a href="/about/">About and credits</a>.</p>
           </div>
           <div>
@@ -278,6 +289,7 @@
           <li><a href="https://backingup.xensoft.com/">Backing Up</a></li>
           <li><a href="https://moonbubble.xensoft.com/">Moonbubble</a></li>
           <li><a href="https://crterminal.xensoft.com/">CRTerminal</a></li>
+          <li><a href="https://tideclock.xensoft.com/" aria-current="true">Tide Clock</a></li>
         </ul>
       </nav>
       <nav class="foot-col" aria-label="Tide Clock site">
@@ -293,6 +305,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/41af8bb9a7/home.js"></script>
+  <script type="module" src="/js/87298bc0c6/home.js"></script>
 </body>
 </html>

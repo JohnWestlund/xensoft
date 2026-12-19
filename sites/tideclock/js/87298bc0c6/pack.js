@@ -21,35 +21,44 @@ export function miles(lat1, lon1, lat2, lon2) {
 
 const round2 = (x) => Math.round(x * 100) / 100;
 
-/** The stations nearest a place: {tide: [...], current: [...]}, nearest first. */
+/**
+ * The stations nearest a place: {tide: [...], current: [...]}, nearest first. One the clock
+ * can't use says why in `unsupported`; a current's depths that can't be used are in `badBins`.
+ */
 export async function search(noaa, lat, lon, count = 12) {
   const tides = (await noaa.tideListing()).map((s) => ({
     id: s.id, name: s.name, lat: +s.lat, lon: +s.lng,
     miles: round2(miles(lat, lon, +s.lat, +s.lng)),
     kind: s.type === "R" ? "harmonic" : "subordinate",
     reference: s.reference_id || null,
+    ...(s.unusable ? { unsupported: s.unusable } : {}),
   }));
   const names = new Map(tides.map((t) => [t.id, t.name]));
   for (const t of tides) if (t.reference) t.referenceName = names.get(t.reference) || null;
   tides.sort((a, b) => a.miles - b.miles);
   const currents = new Map();
-  for (const s of await noaa.currentListing()) {
+  const rows = await noaa.currentListing(), curNames = new Map(rows.map((s) => [s.id, s.name]));
+  for (const s of rows) {
     if (!currents.has(s.id)) {
       currents.set(s.id, {
         id: s.id, name: s.name, lat: +s.lat, lon: +s.lng,
         miles: round2(miles(lat, lon, +s.lat, +s.lng)),
         // H: harmonic; S: subordinate (predicted from another station); W: neither constants nor a reference
-        kind: s.type === "H" ? "harmonic" : s.type === "S" ? "subordinate" : "none", bins: [],
+        kind: s.type === "H" ? "harmonic" : s.type === "S" ? "subordinate" : "none", bins: [], badBins: [],
+        ...(s.reference ? { referenceName: curNames.has(s.reference) ? `${curNames.get(s.reference)} (${s.reference})` : s.reference } : {}),
       });
     }
-    currents.get(s.id).bins.push({
+    const c = currents.get(s.id);
+    (s.unusable ? c.badBins : c.bins).push({
       bin: parseInt(s.currbin, 10),
       depth_ft: s.depth != null ? parseFloat(s.depth) : null,
+      ...(s.unusable ? { why: s.unusable } : {}),
     });
   }
   const cur = [...currents.values()].sort((a, b) => a.miles - b.miles).slice(0, count);
   for (const c of cur) {
-    c.bins.sort((a, b) => (a.depth_ft == null) - (b.depth_ft == null) || (a.depth_ft ?? 0) - (b.depth_ft ?? 0));
+    for (const l of [c.bins, c.badBins]) l.sort((a, b) => (a.depth_ft == null) - (b.depth_ft == null) || (a.depth_ft ?? 0) - (b.depth_ft ?? 0));
+    if (!c.bins.length) c.unsupported = c.badBins[0].why;
     if (c.kind === "none") c.unsupported = "NOAA lists no constants or reference station for it";
   }
   return { site: { lat, lon }, tide: tides.slice(0, count), current: cur };
@@ -166,7 +175,7 @@ export async function build(noaa, {
   progress = () => {},
 }) {
   if (!(first >= 2000 && first <= last && last <= 2104)) throw new PackError("years must lie within 2000..2104");
-  progress("Reading the tide station's constants from NOAA");
+  progress("Reading the tide station's constants");
   const { meta, ref, off, rows, z0 } = await tideParts(noaa, tide);
   const names = rows.map((r) => r.name);
   const n = names.length;
@@ -206,7 +215,7 @@ export async function build(noaa, {
   let flags = off ? 2 : 0;
   let cur = null;
   if (current) {
-    progress("Reading the current station's constants from NOAA");
+    progress("Reading the current station's constants");
     const listed = (await noaa.currentListing()).find((s) => s.id === current && parseInt(s.currbin, 10) === bin);
     if (!listed) throw new PackError(`${current} has no bin ${bin}`);
     // a subordinate station: its reference's constants, with NOAA's corrections

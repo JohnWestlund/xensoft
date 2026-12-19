@@ -61,35 +61,39 @@ function slacks(core, a, b) {
 /**
  * {passed, tide: {...}, current: {...}|null, skipped: [...], months}.
  * NOAA has predictions only for some years ahead; months outside them are skipped.
+ * only: "tide" or "current" checks that half alone (tools/stationdata.mjs: a file
+ * passes when both halves do, so each station needs checking once, not in every pair);
+ * the other half is null. events: a harmonic station too is compared at NOAA's highs, lows, slacks
+ * and maxima alone, as a subordinate one always is, to the same limits: one small request a month.
  */
-export async function validate(noaa, core, blob, { months = null, progress = () => {} } = {}) {
+export async function validate(noaa, core, blob, { months = null, progress = () => {}, only = null, events = false } = {}) {
   const inf = packInfo(blob);
   const why = core.pack.load(blob);
   if (why) throw new Error(`The clock's code refuses this file: ${why}`);
   const [first, last] = inf.years;
   months = months || defaultMonths(first, last);
-  const sub = inf.tide.kind === "subordinate";
+  const sub = events || inf.tide.kind === "subordinate";
   // NOAA predicts for the station, not for the owner's spot: compare before that adjustment
   const shift = (inf.site?.offset_min || 0) * 60, factor = inf.site?.height_factor || 1;
   const tide = { height: [], time_min: [], events: 0, missing: 0, extra: 0 };
-  const cur = inf.current
+  const cur = inf.current && only !== "tide"
     ? { kn: [], slack_min: [], slack_missing: 0, slack_extra: 0, max_min: [], max_kn: [], max_missing: 0 }
     : null;
-  const subCur = inf.current?.kind === "subordinate";
+  const ownCur = inf.current?.kind !== "subordinate", subCur = events || !ownCur;
   const skipped = [];
   for (const ym of months) {
     const [y, m] = ym.split("-").map(Number);
     progress(`Comparing ${ym} with NOAA's predictions`);
     const [start, end] = monthSpan(y, m);
     if (!(y >= first && y <= last)) { skipped.push(`${ym}: outside the file's years`); continue; }
-    const hl = await noaa.tidePredictions(inf.tide.id, "hilo", y, m);
+    const hl = only === "current" ? [] : await noaa.tidePredictions(inf.tide.id, "hilo", y, m);
     if (hl === null) { skipped.push(`${ym}: NOAA has no predictions`); continue; }
-    if (!sub) {
+    if (!sub && only !== "current") {
       const theirs = (await noaa.tidePredictions(inf.tide.id, "6", y, m)) || [];
       const mine = six(core, start, end - 360, (t) => core.pack.height(t + shift) / factor);
       for (const [t, v] of theirs) if (mine.has(t)) tide.height.push(mine.get(t) - v);
     }
-    const ev = hilo(core, start - 6 * 3600, end + 6 * 3600, shift, factor);
+    const ev = only === "current" ? [] : hilo(core, start - 6 * 3600, end + 6 * 3600, shift, factor);
     const used = new Set();
     for (const [t, v, k] of hl) {
       let best = null;
@@ -143,13 +147,13 @@ export async function validate(noaa, core, blob, { months = null, progress = () 
       }
     }
   }
-  const summary = {
+  const summary = only === "current" ? null : {
     height_rms_ft: r(rms(tide.height), 4), height_max_ft: r(maxAbs(tide.height), 4),
     time_rms_min: r(rms(tide.time_min), 2), time_max_min: r(maxAbs(tide.time_min), 2),
     events: tide.events, missing: tide.missing, extra: tide.extra, six_minute: !sub,
   };
-  let passed = summary.height_rms_ft < 0.1 && summary.time_max_min < 5
-    && summary.missing <= 2 && summary.extra <= 2 && tide.events > 0;
+  let passed = !summary || (summary.height_rms_ft < 0.1 && summary.time_max_min < 5
+    && summary.missing <= 2 && summary.extra <= 2 && tide.events > 0);
   let current = null;
   if (cur) {
     current = {
@@ -164,7 +168,8 @@ export async function validate(noaa, core, blob, { months = null, progress = () 
     passed = passed && cur.slack_min.length > 0
       && current.slack_max_min < 5 && cur.slack_missing <= 2 && cur.slack_extra <= 2;
     // a harmonic station is checked every 6 minutes; a subordinate one at its maxima
-    if (subCur) passed = passed && cur.max_kn.length > 0 && rms(cur.max_kn) < 0.1 && current.max_time_rms_min < 10;
+    // (the time of a harmonic station's maximum isn't held against it, here as there: some are flat for an hour)
+    if (subCur) passed = passed && cur.max_kn.length > 0 && rms(cur.max_kn) < 0.1 && (ownCur || current.max_time_rms_min < 10);
     else passed = passed && cur.kn.length > 0 && rms(cur.kn) < 0.1;
   }
   return { pack: inf, months, skipped, tide: summary, current, passed };

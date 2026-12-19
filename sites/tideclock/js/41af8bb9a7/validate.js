@@ -46,9 +46,10 @@ function maxima(core, a, b) {
   return out;
 }
 
-function hilo(core, a, b) {
+/** Highs and lows as at the station itself: the file's own "exact spot" shift and factor taken out again. */
+function hilo(core, a, b, shift = 0, factor = 1) {
   const out = [];
-  for (let t = a, e; (e = core.pack.event(t)) && e.t <= b; t = e.t) out.push([e.t, e.ft, e.high ? "H" : "L"]);
+  for (let t = a + shift, e; (e = core.pack.event(t)) && e.t - shift <= b; t = e.t) out.push([e.t - shift, e.ft / factor, e.high ? "H" : "L"]);
   return out;
 }
 function slacks(core, a, b) {
@@ -68,6 +69,8 @@ export async function validate(noaa, core, blob, { months = null, progress = () 
   const [first, last] = inf.years;
   months = months || defaultMonths(first, last);
   const sub = inf.tide.kind === "subordinate";
+  // NOAA predicts for the station, not for the owner's spot: compare before that adjustment
+  const shift = (inf.site?.offset_min || 0) * 60, factor = inf.site?.height_factor || 1;
   const tide = { height: [], time_min: [], events: 0, missing: 0, extra: 0 };
   const cur = inf.current
     ? { kn: [], slack_min: [], slack_missing: 0, slack_extra: 0, max_min: [], max_kn: [], max_missing: 0 }
@@ -83,10 +86,10 @@ export async function validate(noaa, core, blob, { months = null, progress = () 
     if (hl === null) { skipped.push(`${ym}: NOAA has no predictions`); continue; }
     if (!sub) {
       const theirs = (await noaa.tidePredictions(inf.tide.id, "6", y, m)) || [];
-      const mine = six(core, start, end - 360, (t) => core.pack.height(t));
+      const mine = six(core, start, end - 360, (t) => core.pack.height(t + shift) / factor);
       for (const [t, v] of theirs) if (mine.has(t)) tide.height.push(mine.get(t) - v);
     }
-    const ev = hilo(core, start - 6 * 3600, end + 6 * 3600);
+    const ev = hilo(core, start - 6 * 3600, end + 6 * 3600, shift, factor);
     const used = new Set();
     for (const [t, v, k] of hl) {
       let best = null;

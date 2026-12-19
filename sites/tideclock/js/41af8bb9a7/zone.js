@@ -68,7 +68,7 @@ export function offerZone(computer, station) {
   if (!zone) {
     const hint = onClock?.length ? ` ${name} keeps ${onClock.map((z) => z.name).join(" or ")} time.` : "";
     return { zone: null, tick: false,
-      note: `This computer's time zone (${computer || "unknown"}) isn't one the clock has: it has the US zones and UTC. Choose one under Display settings → Time zone.${hint}` };
+      note: `This computer's time zone (${computer || "unknown"}) isn't one the clock has: it has the US zones and UTC. Choose one under Display → Time zone.${hint}` };
   }
   if (std === null || std === zone.std) return { zone, tick: true, note: "" };
   if (!onClock.length) {
@@ -76,5 +76,5 @@ export function offerZone(computer, station) {
       note: `${name} keeps ${utcText(std)}, a time zone the clock doesn't have (it has the US zones and UTC). Tick this to use this computer's zone anyway.` };
   }
   return { zone, tick: false,
-    note: `This computer is on ${zone.name} time, but ${name} keeps ${onClock.map((z) => z.name).join(" or ")} time (${utcText(std)}). Tick this if the clock will hang where this computer is; otherwise choose its zone under Display settings → Time zone.` };
+    note: `This computer is on ${zone.name} time, but ${name} keeps ${onClock.map((z) => z.name).join(" or ")} time (${utcText(std)}). Tick this if the clock will hang where this computer is; otherwise choose its zone under Display → Time zone.` };
 }

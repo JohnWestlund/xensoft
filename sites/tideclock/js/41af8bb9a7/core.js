@@ -73,6 +73,8 @@ export async function loadCore(bytes) {
         const e = x.pack_event(t >>> 0);
         return e ? { t: e >>> 0, ft: x.ev_ft(), high: !!x.ev_high() } : null;
       },
+      /** The moon's elongation from the sun at t: 0 new, 0.5 full, to 1. */
+      elongation(t) { return (x.moon_elongation(Math.floor(t) >>> 0) >>> 0) / 2 ** 32; },
       /** The next slack in (t, t + within]: {t, toFlood}, or null. */
       slack(t, within) {
         const s = x.pack_slack(t >>> 0, within >>> 0);

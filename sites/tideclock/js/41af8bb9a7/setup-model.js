@@ -1,43 +1,11 @@
-// The setup page's rules that need no page: which firmware takes which
-// settings, what INFO says, how many changes aren't saved, the link a phone
+// The setup page's rules that need no page: what INFO says, how many changes aren't saved, the link a phone
 // copies for a computer, and the preview's time of day. Node runs these in
 // web/test/setup-model.test.mjs.
-import { olderVersion, parseSettings } from "./link.js";
+import { parseSettings } from "./link.js";
 
 // The screens in the order the clock rotates through them and lists them in `screens=`
-// (firmware 1.7's settings_screen_order): `current` is new in 1.7, before the clock.
+// (settings_screen_order in core/settings.c).
 export const SCREEN_TOKENS = ["graph", "level", "event", "current", "clock"];
-
-// Settings and values each firmware version is the first to accept. The page sends
-// them only to a clock that reports that version or later in HELLO.
-export const NEW_IN = [
-  ["1.6", { night: null, night_pct: null, graph: ["ahead"], flow: ["shade", "hues", "bottom", "slowbottom"] }],
-  ["1.7", { mark: null, screens: ["current"], screen: ["current"] }],
-];
-
-/** Whether one setting's value is new in a version's table (screens: any token in the list). */
-function isNew(table, key, value) {
-  if (!(key in table)) return false;
-  const values = table[key];
-  if (!values) return true;
-  const v = String(value);
-  return key === "screens" ? v.split(",").some((t) => values.includes(t)) : values.includes(v);
-}
-
-/** The newest firmware version a change needs ("1.6", "1.7"), or null when any firmware takes it. */
-export function needsVersion(change) {
-  let need = null;
-  for (const [version, table] of NEW_IN) {
-    if (Object.entries(change).some(([k, v]) => isNew(table, k, v))) need = version;
-  }
-  return need;
-}
-
-/** Whether a clock on firmware fw (null: 1.1 or earlier) takes this change. */
-export const takes = (fw, change) => {
-  const need = needsVersion(change);
-  return !need || !olderVersion(fw, need);
-};
 
 /**
  * What INFO says. Firmware 1.6 and earlier: `station=<id>|built-in current=<id>|- years=a-b
@@ -70,14 +38,19 @@ export function parseInfo(text) {
 }
 
 // Settings that change together count as one change.
-const PAIRS = [["lat", "lon"], ["min_ft", "max_ft"]];
+const PAIRS = [["lat", "lon"], ["min_ft", "max_ft"], ["sun", "moon"]];
+
+/** How many changes these keys are: a pair counts once. */
+export function countKeys(keys) {
+  let count = keys.length;
+  for (const pair of PAIRS) if (pair.every((k) => keys.includes(k))) count -= pair.length - 1;
+  return count;
+}
 
 /** The changes from base to now: {count, keys}. Only keys both have count (a clock may not know a key). */
 export function changes(base, now) {
   const keys = Object.keys(now).filter((k) => k in base && String(base[k]) !== String(now[k]));
-  let count = keys.length;
-  for (const pair of PAIRS) if (pair.every((k) => keys.includes(k))) count -= pair.length - 1;
-  return { count, keys };
+  return { count: countKeys(keys), keys };
 }
 
 /** The settings in base that now has changed: the change that puts them back. */
@@ -92,25 +65,67 @@ export function revertChange(base, now) {
 export const LINK_KEYS = ["screens", "screen", "rotate", "graph", "past", "zone", "sun", "moon", "slack", "flow",
   "partial", "text", "time", "phase", "clock", "brightness", "night", "night_pct", "stale", "min_ft", "max_ft", "mark"];
 
-/** The link's # part: the display settings that differ from the defaults, or "" for none. */
-export function encodeLink(settings, defaults) {
+/**
+ * The link's # part: the display settings that differ from the defaults or were chosen by
+ * hand (`chosen`: a value that only happens to be this page's default must still reach a clock
+ * with another), less `skip`, and the station choice. "" for nothing.
+ */
+export function encodeLink(settings, defaults, { chosen = [], skip = [], station = null } = {}) {
   const p = new URLSearchParams();
+  const by = new Set(chosen), not = new Set(skip);
   for (const k of LINK_KEYS) {
-    if (settings[k] !== undefined && String(settings[k]) !== String(defaults[k])) p.set(k, settings[k]);
+    if (settings[k] === undefined) continue;
+    if (by.has(k) || (!not.has(k) && String(settings[k]) !== String(defaults[k]))) p.set(k, settings[k]);
+  }
+  if (station?.tide) {
+    p.set("tide", station.tide);
+    if (station.current) {
+      p.set("current", station.current);
+      if (station.bin != null) p.set("bin", station.bin);
+    }
+    if (station.offset) p.set("shift", station.offset);
+    if (station.factor && station.factor !== 1) p.set("factor", station.factor);
   }
   const s = p.toString().replaceAll("%2C", ",");
   return s ? `#set&${s}` : "";
 }
 
+const linkParams = (hash) => {
+  const h = String(hash || "").replace(/^#/, "");
+  return h.startsWith("set&") ? new URLSearchParams(h.slice(4)) : null;
+};
+
 /** The settings in a link's # part, or null if it carries none. Unknown keys and odd values are dropped. */
 export function decodeLink(hash) {
-  const h = String(hash || "").replace(/^#/, "");
-  if (!h.startsWith("set&")) return null;
   const out = {};
-  for (const [k, v] of new URLSearchParams(h.slice(4))) {
+  for (const [k, v] of linkParams(hash) ?? []) {
     if (LINK_KEYS.includes(k) && /^[A-Za-z0-9.,+-]{1,40}$/.test(v)) out[k] = v;
   }
   return Object.keys(out).length ? out : null;
+}
+
+/**
+ * The station choice in a link's # part: {tide, current, bin, offset, factor}, or null for none
+ * (links made before they carried one). Anything that isn't a plain id or a number in range makes
+ * the whole choice {bad: true}: half a station choice is worse than none.
+ */
+export function decodeStation(hash) {
+  const p = linkParams(hash);
+  if (!p || !["tide", "current", "bin", "shift", "factor"].some((k) => p.has(k))) return null;
+  const bad = { bad: true };
+  const tide = p.get("tide") ?? "", current = p.get("current");
+  if (!/^[A-Za-z0-9]{4,12}$/.test(tide)) return bad;
+  if (current !== null && !/^[A-Za-z0-9_-]{3,12}$/.test(current)) return bad;
+  const num = (k, re, lo, hi, none) => {
+    if (!p.has(k)) return none;
+    const v = p.get(k), n = Number(v);
+    return re.test(v) && n >= lo && n <= hi ? n : NaN;
+  };
+  const bin = num("bin", /^\d{1,3}$/, 0, 255, null);
+  const offset = num("shift", /^-?\d{1,3}$/, -720, 720, 0);
+  const factor = num("factor", /^\d(\.\d{1,3})?$/, 0.1, 5, 1);
+  if ([bin, offset, factor].some(Number.isNaN) || (bin !== null && current === null)) return bad;
+  return { tide, current, bin, offset, factor };
 }
 
 /* ---- the preview's time of day ---------------------------------------------------------- */

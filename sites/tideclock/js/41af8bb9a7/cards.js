@@ -6,7 +6,6 @@ import { loadCore } from "./core.js";
 import { buildPlate, drawPanel, fitCanvas } from "./panel.js";
 
 const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ALL = "graph,level,event,clock";        // firmware 1.6's; 1.7 adds current
 
 export class Cards {
   /** A simulated clock for the cards. */
@@ -19,9 +18,7 @@ export class Cards {
     c.utc = Math.floor(Date.now() / 1000);
     c.flow = "full";
     c.live = null;
-    // does this build of the core draw the current-now screen (firmware 1.7)?
-    c.hasCurrentScreen = !c.send("SET screens=graph,level,event,current,clock").startsWith("ERR");
-    c.send(`SET screens=${c.hasCurrentScreen ? "graph,level,event,current,clock" : ALL} rotate=press`);
+    c.send("SET screens=graph,level,event,current,clock rotate=press");
     return c;
   }
 
@@ -82,7 +79,6 @@ export class Cards {
 
   /** Draws one card, still. */
   still(card) {
-    if (card.unsupported) { drawPanel(card.canvas, new Uint8Array(24 * 8 * 3), 25); return; }
     const now = performance.now();
     this.pose(card, now);
     this.core.clock.gps(this.utc, this.ms(now));
@@ -97,7 +93,6 @@ export class Cards {
   }
 
   animate(card) {
-    if (card.unsupported) return;
     if (this.live === card) return;
     this.live = card;
     const start = performance.now(), utc0 = this.utc;

@@ -197,7 +197,7 @@
         <ul class="key" id="g-key" aria-label="Colour key"></ul>
         <h3 id="sky" style="margin-top:36px">The sky row</h3>
         <p>The top row shows the sky at the middle of each hour, and the brackets above the panel show the same for today: when the sun is up, when the moon is up, and when neither is. Sunrise and sunset come first, then moonrise and moonset, then the sun being up, then the moon. So while both are up the row shows the sun, and the moon shows only in the hour it rises or sets. The moon's glow follows its phase: about a fifth of its full brightness at new moon, and full at full moon, so near new moon its hours can look dark at low brightness.</p>
-        <p class="note">The menu's SKY ROW item can show the sun only, the moon only, or neither: the bars then get all eight rows. With no current station the slack marks and pulses are left out, whatever the menu says. The key above is for the FULL flow style, the default; FLOW STYLE in the menu has others (see the table below). Slack marks, part-lit bar tops, the moon phase and a rolling graph are set on the <a href="/setup/">setup page</a>.</p>
+        <p class="note">The menu's SKY ROW item can show the sun only, the moon only, or neither: the bars then get all eight rows. With no current station the slack marks and pulses are left out, whatever the menu says. The key above is for the FULL flow style, the default; FLOW STYLE in the menu has others (see the table below). Slack marks, part-lit bar tops and a rolling graph are set on the <a href="/setup/">setup page</a>, and so is a tide mark: a red line across the hours when the water is below a height you choose, good to about one row and never a promise of depth.</p>
       </div>
     </section>
 
@@ -219,6 +219,8 @@
           </div>
           <div class="dots" id="s-dots" role="group" aria-label="Examples"></div>
         </div>
+        <h3 style="margin-top:30px">Their colours</h3>
+        <ul class="key" id="s-key" aria-label="Colours of the tide and current screens"></ul>
       </div>
     </section>
 
@@ -283,8 +285,8 @@
                 <tbody>
                   <tr><td>Tide graph</td><td>The water through the day, one column per hour</td></tr>
                   <tr><td>Water level</td><td>How high the water is now, rising or falling</td></tr>
-                  <tr><td>Next tide</td><td>The next high or low, its time and height</td></tr>
-                  <tr><td>Current now</td><td>The current's speed and direction (with a current station)</td></tr>
+                  <tr><td>Next tide</td><td>The next high or low: its time, then its height</td></tr>
+                  <tr><td>Current now</td><td>The current's speed and direction, then the next slack (with a current station)</td></tr>
                   <tr><td>Clock and moon</td><td>The time and the moon's phase</td></tr>
                 </tbody>
               </table>
@@ -327,6 +329,6 @@
     </div>
   </footer>
   <!-- END site-footer -->
-  <script type="module" src="/js/239a38b6de/guide.js"></script>
+  <script type="module" src="/js/41af8bb9a7/guide.js"></script>
 </body>
 </html>

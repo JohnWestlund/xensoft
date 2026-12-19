@@ -128,7 +128,11 @@ export class Link {
   constructor(transport) {
     this.t = transport;
     this.queue = Promise.resolve();
+    this.waiting = 0;        // commands sent or in line
   }
+
+  /** Nothing is being sent or waits to be. */
+  get idle() { return this.waiting === 0; }
 
   /** One command; resolves with what follows "OK ", rejects with the clock's ERR. */
   cmd(line, ms = 5000) {
@@ -142,7 +146,8 @@ export class Link {
         if (reply.startsWith("ERR")) throw new LinkError(reply.slice(4) || "error");
       }
     };
-    const p = this.queue.then(run, run);
+    this.waiting++;
+    const p = this.queue.then(run, run).finally(() => { this.waiting--; });
     this.queue = p.catch(() => {});
     return p;
   }
@@ -171,6 +176,8 @@ export class Link {
   }
 
   save() { return this.cmd("SAVE"); }
+  /** The clock shows a screen for 20 s; no setting changes. Refused when it can't just now. */
+  show(screen) { return this.cmd(`SHOW ${screen}`); }
   /** Firmware 1.7 and later: back to the saved settings; answers with all of them, as GET does. */
   async revert() { return parseSettings(await this.cmd("REVERT")); }
   defaults() { return this.cmd("DEFAULTS"); }

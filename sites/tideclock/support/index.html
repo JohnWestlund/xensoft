@@ -68,7 +68,7 @@
     <details class="faq">
       <summary>Which stations should I choose?</summary>
       <div>
-        <p>The tide station nearest where you watch the water, and, if you want the current shown, the current station in the same channel. The map shows where each one is around your place.</p>
+        <p>The tide station nearest where you watch the water. A search picks the nearest one, and the arrow beside it opens the others. If you want the current too, tick <strong>Show the current too</strong> and choose the current station in the same channel. The map shows where each one is.</p>
         <p>"Harmonic" stations have their own constants. "Subordinate" ones are predicted from a nearby harmonic station with NOAA's time and height corrections, and both kinds work. The same goes for current stations. Current stations often have several depths (bins); the one nearest the surface is usually what you see from shore. A grey marker on the map is a current station NOAA lists without constants or a reference station, so nothing can predict it.</p>
       </div>
     </details>
@@ -85,30 +85,30 @@
       <div><p>From this year through 2099, the last year NOAA predicts. Past the file's last year the clock works out the yearly corrections itself, through 2103.</p></div>
     </details>
     <details class="faq">
-      <summary>How do I go back to the clock's original station?</summary>
-      <div><p>Connect, then open <span class="path">Choose the stations → Go back to the clock's built-in station</span>. The clock forgets its station file and uses Roche Harbor, built into its firmware.</p></div>
+      <summary>How do I go back to Roche Harbor?</summary>
+      <div><p>Roche Harbor is this firmware's default, used until you send another station. To return to it, search for <strong>Roche Harbor</strong> under <span class="path">Stations</span>, then build and send it like any other station. Leave the current off, or pick one if you want it.</p></div>
     </details>
 
     <h2>Settings</h2>
     <details class="faq">
       <summary>My changes were gone after the clock restarted.</summary>
-      <div><p>Changes show on the clock at once but are kept only after you press <strong>Save on the clock</strong>. The connection panel says "Changed, not saved" until you do. Changes made with the clock's own button are saved by the clock itself.</p></div>
+      <div><p>Changes show on the clock at once but are kept only after you press <strong>Save on the clock</strong>. The bar at the top of the page (at the bottom on a phone) counts what isn't saved until you do, and <strong>Undo</strong> goes back to what was saved. Changes made with the clock's own button are saved by the clock itself.</p></div>
     </details>
     <details class="faq">
       <summary>How bright can it go, and how much power does it draw?</summary>
-      <div><p>The preview shows an estimate of the LEDs' current for the frame on screen. At full brightness a bright screen can draw several watts, more than some USB ports give. The firmware always keeps the LEDs under a fixed limit of about 1 A by dimming any frame that would draw more, so there's no power setting to change. <strong>Brightness</strong> sets how bright the panel is below that.</p></div>
+      <div><p>The preview shows an estimate of the LEDs' current for the frame on screen. At full brightness a bright screen can draw several watts, more than some USB ports give. The firmware always keeps the LEDs under a fixed limit of about 1 A by dimming any frame that would draw more, and <strong>Brightness</strong> sets how bright the panel is below that. It starts at 15 %, where every screen is estimated at about 0.6 A or less. To hold the LEDs lower still, set <span class="path">Advanced → LED current budget</span>.</p></div>
     </details>
     <details class="faq">
       <summary>Why does the preview look different from my clock?</summary>
-      <div><p>The preview runs the clock's own code with the settings on this page, so the picture is the same, but a screen can't show LEDs the way they look in a room. The preview also uses the station you last built or opened, or a sample (Roche Harbor with Spieden Channel's current), not the one on your clock.</p></div>
+      <div><p>The preview runs the clock's own code with the settings on this page, so the picture is the same, but a screen can't show LEDs the way they look in a room. With a clock connected, the preview uses that clock's stations; without one, a sample (Roche Harbor with Spieden Channel's current) or the station you last built or opened. If you've picked another date, the preview shows that day while the clock stays on today.</p></div>
     </details>
 
     <h2>Firmware</h2>
     <details class="faq">
       <summary>How do I install or update the clock's firmware?</summary>
       <div>
-        <p>The <a href="/setup/">setup page</a> installs it for you. Connect the clock there: if it runs an older version of this firmware, or its original firmware, the page offers to install the newest one. Press the button and keep the clock plugged in. The page downloads the firmware, restarts the clock into its bootloader, writes the firmware, and connects to the clock again. If your browser hasn't been allowed to use the bootloader yet, the page asks you to choose it in a list (a Seeed device). The clock keeps its settings and station file.</p>
-        <p>An update freezes the display for a few seconds; it flashes once and carries on. If anything interrupts it, plug the clock back in, connect, and run the update again. To reinstall the same version, open <span class="path">Connect the clock → Reinstall the firmware, or install it by hand</span>.</p>
+        <p>The <a href="/setup/">setup page</a> installs it for you. Connect the clock there: if it runs an older version of this firmware, or its original firmware, the page offers to install the newest one. Until an older version is updated, its settings are locked. Press the button and keep the clock plugged in. The page downloads the firmware, restarts the clock into its bootloader, writes the firmware, and connects to the clock again. If your browser hasn't been allowed to use the bootloader yet, the page asks you to choose it in a list (a Seeed device). The clock keeps its settings and station file.</p>
+        <p>An update freezes the display for a few seconds; it flashes once and carries on. If anything interrupts it, plug the clock back in, connect, and run the update again. To reinstall the same version, open <span class="path">Clock → Reinstall the firmware, or install it by hand</span>.</p>
         <p>By hand, if you prefer: download the <span class="path">.uf2</span> file from the <a href="/#firmware">firmware section of the home page</a>, press <strong>Restart into the bootloader</strong> under <span class="path">Reinstall the firmware, or install it by hand</span>, and copy the file onto the drive that appears. The clock restarts by itself with the new firmware.</p>
       </div>
     </details>
@@ -122,7 +122,7 @@
     </details>
     <details class="faq">
       <summary>Does the page collect any data?</summary>
-      <div><p>No. It has no accounts, ads, analytics or tracking, and keeps nothing between visits. To find stations and check files, your browser talks to NOAA directly. See the <a href="/privacy/">privacy policy</a> for details.</p></div>
+      <div><p>No. It has no accounts, ads, analytics or tracking. To find stations and check files, your browser talks to NOAA directly. See the <a href="/privacy/">privacy policy</a> for details.</p></div>
     </details>
   </main>
 

@@ -79,6 +79,16 @@ const KINDS = {
   moonEdge: { name: "Moonrise, moonset", c: "140,140,165", text: "Top row, silver in the hour the moon rises or sets." },
   moonUp: { name: "Moon up", c: "12,12,17|60,60,85", text: "Top row, a cool glow while the moon is up and the sun is down: faint near new moon, brighter toward full." },
   dark: { name: "Dark sky", c: "", text: "Top row, off: the sun and the moon are both down." },
+  stale: { name: "No GPS lately", c: "160,70,0", text: "An amber dot pulsing in the top right corner, on any screen. The clock sets its time from GPS and keeps running without it; the dot comes when it hasn't heard from GPS for a while (30 minutes, unless the setup page sets another). The tides and time still show, and the dot goes away when GPS comes back. If you see it often, move the clock nearer a window." },
+};
+// the colours of the tide and current screens
+const SCREEN_KINDS = {
+  highTide: { name: "High tide next", c: "0,220,140", text: "Next tide: green chevrons pointing up, the time, then the height. They move faster the faster the water rises." },
+  lowTide: { name: "Low tide next", c: "40,100,255", text: "Next tide: blue chevrons pointing down, the time, then the height. They move faster the faster the water falls." },
+  flood: { name: "Flood", c: "0,170,230", text: "Current now: cyan chevrons pointing up, and the speed in knots. They move faster for a stronger current." },
+  ebb: { name: "Ebb", c: "230,50,110", text: "Current now: rose chevrons pointing down, and the speed in knots." },
+  slackNow: { name: "Slack", c: "150,60,240", text: "Current now: violet for the next slack water's time, and for = SLACK while the water stands still (under 0.2 knots), when nothing moves." },
+  progress: { name: "The bottom row", c: "40,100,255|0,170,230", text: "On both screens it fills as you go: from the last high or low to the next, or from the last slack to the next one, which is the violet LED at its end." },
 };
 
 function skyKind(f) {
@@ -103,9 +113,9 @@ function kindAt(info, rgb, x, y) {
   return "bar";
 }
 
-function keyList(el, onHover) {
+function keyList(el, onHover, kinds = KINDS) {
   const gamma = (s) => s.split(",").map((v) => Math.round(255 * Math.pow(v / 255, 1 / 2.2))).join(",");
-  for (const [id, k] of Object.entries(KINDS)) {
+  for (const [id, k] of Object.entries(kinds)) {
     const li = document.createElement("li");
     li.className = "k";
     li.tabIndex = 0;
@@ -256,9 +266,8 @@ function examples(core) {
   level(hi.t - 1800, "Water level, nearly high");
   level(mid(hi.t, lo2.t), "Water level, falling");
   const evText = (t) => {
-    const e = core.pack.event(t), s = core.pack.slack(t, 86400);
-    const slack = core.pack.hasCurrent() && s ? ` Then SLACK and the next slack water's time, ${hm(s.t)}, in violet.` : "";
-    return `${hm(t)}: the next tide is the ${e.high ? "high" : "low"} at ${hm(e.t)}, ${ft(e.ft)}. Still pages, nothing scrolls: the time for 3 seconds, then the height for 3, beside a ${e.high ? "sea-green arrow bobbing up" : "blue arrow bobbing down"}.${slack} When screens change every 10 seconds, the slack pages are left out.`;
+    const e = core.pack.event(t);
+    return `${hm(t)}: the next tide is the ${e.high ? "high" : "low"} at ${hm(e.t)}, ${ft(e.ft)}. The time for 3 seconds, then the height for 3, beside three stacked chevrons ${e.high ? "in green pointing up" : "in blue pointing down"}, which step along faster the faster the water ${e.high ? "rises" : "falls"}. The bottom row fills from the last ${e.high ? "low" : "high"} to this ${e.high ? "high" : "low"}.`;
   };
   ex.push({ mode: MODE.event, t: mid(lo.t, hi.t), title: "Next tide: a high coming", text: evText(mid(lo.t, hi.t)) });
   ex.push({ mode: MODE.event, t: mid(hi.t, lo2.t), title: "Next tide: a low coming", text: evText(mid(hi.t, lo2.t)) });
@@ -266,15 +275,18 @@ function examples(core) {
   const cur = [];
   for (let t = lo.t; t < lo2.t; t += 600) cur.push([t, core.pack.current(t)]);
   const flood = cur.reduce((a, c) => (c[1] > a[1] ? c : a), cur[0]), ebb = cur.reduce((a, c) => (c[1] < a[1] ? c : a), cur[0]);
-  const curText = ([t, k]) => `${hm(t)}: ${k > 0 ? "flooding" : "ebbing"} at ${Math.abs(k).toFixed(1)} knots, as NOAA's tables give it, one decimal. The chevrons move ${k > 0 ? "up, in cyan, on the flood" : "down, in rose, on the ebb"}, faster for a stronger current, and the bottom row fills from the last slack toward the next, ending in a violet LED. Within 0.2 knots of slack it says SLACK in violet. A prediction for the station, not for navigation or diving; the screen is skipped without a current station.`;
+  const curText = ([t, k]) => `${hm(t)}: ${k > 0 ? "flooding" : "ebbing"} at ${Math.abs(k).toFixed(1)} knots. The speed for 3 seconds, then the next slack water's time, ${hm(core.pack.slack(t, 86400).t)}, in violet for 3, beside three stacked chevrons ${k > 0 ? "in cyan pointing up, for the flood" : "in rose pointing down, for the ebb"}, faster for a stronger current. The bottom row fills from the last slack to the next, the violet LED at its end. A prediction for the station, not for navigation or diving; the screen is skipped without a current station.`;
   if (core.pack.hasCurrent()) {
     ex.push({ mode: MODE.current, t: flood[0], title: "Current now, on the flood", text: curText(flood) });
     ex.push({ mode: MODE.current, t: ebb[0], title: "Current now, on the ebb", text: curText(ebb) });
+    const still = core.pack.slack(lo.t, 86400);
+    ex.push({ mode: MODE.current, t: still.t, title: "Current now, at slack",
+      text: `${hm(still.t)}: the current is turning. While it's under 0.2 knots the screen says = SLACK in violet and nothing moves.` });
   }
   ex.push({ mode: MODE.clock, t: now, title: "Clock and moon",
-    text: "The time in cool white digits with a blinking colon, and the moon's phase beside it, lit as seen from the north: waxing on the right, waning on the left. Either can be turned off in the menu (12/24 HOUR, MOON PHASE)." });
+    text: "The time in cool white digits with a blinking colon, and the moon's phase beside it, lit as seen from the north: waxing on the right, waning on the left. 12 or 24 hours is set in the menu (12/24 HOUR); either part can be turned off on the setup page." });
   ex.push({ mode: -1, t: now, title: "Waiting for GPS",
-    text: "From power-on until the GPS has its first fix: grey \"GPS\" and a blue dot with a fading tail. Usually a minute or two by a window. Once the clock has the time it keeps it; if the fix is lost for 30 minutes an amber dot pulses in the top-right corner on every screen." });
+    text: "From power-on until the GPS has its first fix: grey \"GPS\" and a blue dot with a fading tail. Usually a minute or two by a window. Once the clock has the time it keeps it; if it hasn't heard from GPS for 30 minutes, an amber dot pulses in the top right corner of every screen until GPS comes back." });
   return ex;
 }
 
@@ -339,6 +351,7 @@ async function screens() {
     if (sx !== null && Math.abs(e.clientX - sx) > 40) go(cur + (e.clientX < sx ? 1 : -1));
     sx = null;
   });
+  keyList($("s-key"), () => {}, SCREEN_KINDS);
   go(0);
   requestAnimationFrame(frame);
   $("s-car").hidden = false;
